@@ -32,7 +32,7 @@ docker compose exec api kite init \
 
 访问 `http://localhost:8520`，使用 `admin / yourpassword` 登录。
 
-> **提示：** 生产环境建议关闭公开注册，在 `.env` 中设置 `REGISTRATION_ENABLED=false`，所有用户由管理员通过 Web 页面创建。
+> **提示：** 生产环境建议关闭公开注册，在 `.env` 中设置 `REGISTRATION_ENABLED=false`，所有用户由管理员通过 api创建。
 
 ### 用户管理
 

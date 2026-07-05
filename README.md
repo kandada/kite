@@ -30,7 +30,7 @@ docker compose exec api kite init \
 
 Log in at `http://localhost:8520` with `admin / yourpassword`.
 
-> **Tip:** For production, set `REGISTRATION_ENABLED=false` in `.env` to disable public sign-ups. All users are then created by admins via the web UI.
+> **Tip:** For production, set `REGISTRATION_ENABLED=false` in `.env` to disable public sign-ups. All users are then created by admins via the api.
 
 ### User Management
 
