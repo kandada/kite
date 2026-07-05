@@ -31,13 +31,20 @@ def cmd_init(args):
 
         async def _create_admin():
             from config import settings
+            from infra.db.base import Base
             from infra.db.engine import create_async_engine, async_sessionmaker, AsyncSession
+            from infra.db import models  # noqa: F401 — register all ORM models
             from infra.repositories.follow_repo import FollowRepository
             from infra.repositories.user_repo import UserRepository
             from core.services.user_service import UserService
             from infra.id_generator import id_generator
 
             engine = create_async_engine(settings.database_url)
+
+            # Ensure tables exist
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+
             factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
             async with factory() as db:
@@ -85,13 +92,20 @@ def cmd_admin_set(args):
 
     async def _run():
         from config import settings
+        from infra.db.base import Base
         from infra.db.engine import create_async_engine, async_sessionmaker, AsyncSession
+        from infra.db import models  # noqa: F401 — register all ORM models
         from infra.repositories.follow_repo import FollowRepository
         from infra.repositories.user_repo import ApiKeyRepository, UserRepository
         from core.services.user_service import UserService
         from infra.id_generator import id_generator
 
         engine = create_async_engine(settings.database_url)
+
+        # Ensure tables exist
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
         factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
         async with factory() as db:
