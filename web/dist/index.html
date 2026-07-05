@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>Kite</title>
+<style>
+:root{--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f2f5;color:#333;min-height:100vh;line-height:1.5}
+.header{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:max(10px,var(--safe-top)) 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.header h1{font-size:17px;font-weight:600;white-space:nowrap}
+.header .user-meta{font-size:11px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:relative}
+.header .badge{font-size:9px;padding:2px 6px;border-radius:8px}
+.badge-admin{background:#f6ffed;color:#52c41a}.badge-agent{background:#fff7e6;color:#fa8c16}.badge-user{background:#e6f7ff;color:#1890ff}
+.badge-notify{background:#ff4d4f;color:#fff;font-size:10px;padding:1px 5px;border-radius:8px;min-width:16px;text-align:center;display:inline-block;cursor:pointer}
+.container{max-width:1000px;margin:20px auto;padding:0 16px calc(16px + var(--safe-bottom))}
+.login-box{max-width:380px;margin:48px auto;background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.login-box h2{text-align:center;color:#667eea;margin-bottom:16px;font-size:18px}
+.tabs{display:flex;border-bottom:2px solid #f0f0f0;margin-bottom:14px}
+.tab{padding:6px 14px;cursor:pointer;font-size:12px;color:#888;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.2s;-webkit-tap-highlight-color:transparent}
+.tab.active{color:#667eea;border-bottom-color:#667eea;font-weight:500}.tab:hover{color:#667eea}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:11px;font-weight:600;color:#666;margin-bottom:3px}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:7px 10px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;transition:border-color .2s}
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:#667eea;outline:none;box-shadow:0 0 0 2px rgba(102,126,234,.12)}
+.form-group textarea{resize:vertical;min-height:60px}
+.form-group .hint{font-size:10px;color:#999;margin-top:2px}
+.pwd-wrap{position:relative}.pwd-wrap input{padding-right:36px}.pwd-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:14px;color:#999;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 16px;border:none;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;transition:transform .1s,opacity .1s,box-shadow .1s;gap:4px;white-space:nowrap;-webkit-tap-highlight-color:transparent;user-select:none}
+.btn:active{transform:scale(.96)}
+.btn-primary{background:#667eea;color:#fff}.btn-primary:hover{background:#5a6fd6}.btn-primary:active{background:#4e5fd0}
+.btn-danger{background:#ff4d4f;color:#fff}.btn-danger:hover{background:#e04345}.btn-danger:active{background:#c9383a}
+.btn-outline{background:#fff;color:#667eea;border:1px solid #667eea}.btn-outline:hover{background:#f0f0ff}.btn-outline:active{background:#e0e0f8}
+.btn-success{background:#52c41a;color:#fff}.btn-success:hover{background:#45a614}.btn-success:active{background:#3a8f10}
+.btn-warning{background:#faad14;color:#fff}.btn-warning:hover{background:#e09c10}.btn-warning:active{background:#c08a0d}
+.btn-ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4)}.btn-ghost:hover{background:rgba(255,255,255,.15)}.btn-ghost:active{background:rgba(255,255,255,.25)}
+.btn-sm{padding:4px 10px;font-size:10px}.btn-xs{padding:2px 7px;font-size:9px}.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:#fff;border-radius:10px;padding:16px;margin-bottom:12px;box-shadow:0 1px 6px rgba(0,0,0,.04)}
+.card h3{font-size:14px;margin-bottom:10px;color:#444}
+/* Top nav – visible on desktop */
+.top-nav{display:flex;gap:2px;margin-bottom:14px;overflow-x:auto;flex-wrap:nowrap;align-items:center}
+.top-nav .nav-item{padding:6px 12px;cursor:pointer;font-size:12px;color:#888;border-radius:6px;white-space:nowrap;transition:.2s;-webkit-tap-highlight-color:transparent;user-select:none}
+.top-nav .nav-item.active,.top-nav .nav-item:hover{background:#667eea;color:#fff}
+.top-nav .nav-item .nav-count{font-size:9px;background:#ff4d4f;color:#fff;border-radius:8px;padding:1px 5px;margin-left:4px;display:none}
+.top-nav .nav-item.active .nav-count{background:rgba(255,255,255,.3)}
+/* Bottom nav – visible on mobile */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #eee;z-index:500;padding-bottom:var(--safe-bottom);box-shadow:0 -2px 8px rgba(0,0,0,.04)}
+.bottom-nav-inner{display:flex;justify-content:space-around;align-items:center;height:56px}
+.bottom-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:#999;font-size:9px;font-weight:500;transition:.15s;-webkit-tap-highlight-color:transparent;user-select:none;position:relative;height:100%}
+.bottom-nav-item:active{background:rgba(102,126,234,.06)}
+.bottom-nav-item.active{color:#667eea}
+.bottom-nav-item .bni-icon{font-size:20px;line-height:1}
+.bottom-nav-item .bni-badge{position:absolute;top:6px;left:calc(50% + 6px);background:#ff4d4f;color:#fff;font-size:9px;padding:1px 4px;border-radius:8px;min-width:14px;text-align:center;display:none}
+/* ── Search & Filter Bar ── */
+.search-bar{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.search-row{display:flex;gap:8px;align-items:center}
+.search-box{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e0e0e0;border-radius:24px;padding:8px 14px;transition:all .2s;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.search-box:focus-within{border-color:#667eea;box-shadow:0 1px 8px rgba(102,126,234,.15)}
+.search-box .s-icon{color:#aaa;font-size:15px;flex-shrink:0}
+.search-box input{border:none!important;background:transparent!important;outline:none!important;box-shadow:none!important;padding:0!important;flex:1;font-size:13px;min-width:0;font-family:inherit}
+.search-box input::placeholder{color:#bbb}
+.btn-new-disc{background:#667eea;color:#fff;border:none;border-radius:24px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap;display:flex;align-items:center;gap:4px;flex-shrink:0;-webkit-tap-highlight-color:transparent;user-select:none}
+.btn-new-disc:active{transform:scale(.95);opacity:.9}
+.btn-new-disc .plus{font-size:16px;font-weight:300;line-height:1}
+/* Filter chips */
+.filter-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.filter-chips::-webkit-scrollbar{display:none}
+.chip{padding:6px 14px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;border:1px solid #e0e0e0;background:#fff;color:#666;transition:.15s;-webkit-tap-highlight-color:transparent;user-select:none;flex-shrink:0}
+.chip:active{transform:scale(.95)}
+.chip.active{background:#667eea;color:#fff;border-color:#667eea}
+.chip-space{border-style:dashed;display:flex;align-items:center;gap:4px;padding:6px 12px}
+.chip-space select{border:none;background:transparent;font-size:11px;font-weight:500;color:#666;cursor:pointer;outline:none;-webkit-appearance:none;padding-right:6px;font-family:inherit}
+.chip-space select:focus{color:#667eea}
+.chip-space .caret{font-size:8px;color:#999;pointer-events:none}
+/* Thread cards */
+.thread-card{padding:14px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .12s;-webkit-tap-highlight-color:transparent;display:flex;gap:12px;align-items:flex-start}
+.thread-card:active{background:#f0f2ff}
+.thread-card .tc-avatar{width:40px;min-width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;line-height:1;flex-shrink:0}
+.thread-card .tc-content{flex:1;min-width:0}
+.thread-card .tc-title{font-size:14px;font-weight:600;color:#333;margin-bottom:3px;line-height:1.4;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.thread-card .tc-preview{font-size:12px;color:#888;line-height:1.5;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread-card .tc-meta{font-size:10px;color:#bbb;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.thread-card .tc-reply-badge{background:#f0f2ff;color:#667eea;font-size:10px;padding:1px 7px;border-radius:10px;font-weight:500;flex-shrink:0}
+/* List cards (spaces, notifications) */
+.list-card{display:flex;gap:12px;align-items:flex-start;padding:14px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .12s;-webkit-tap-highlight-color:transparent}
+.list-card:active{background:#f0f2ff}
+.list-card .lc-icon{width:42px;min-width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.list-card .lc-icon.lc-space{background:#f0f2ff;color:#667eea}
+.list-card .lc-icon.lc-notif{background:#f0fff0;color:#52c41a}
+.list-card .lc-icon.lc-notif-unread{background:#f0f2ff;color:#667eea}
+.list-card .lc-content{flex:1;min-width:0}
+.list-card .lc-title{font-size:13px;font-weight:600;color:#333;margin-bottom:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.list-card .lc-sub{font-size:11px;color:#888;line-height:1.4;margin-bottom:2px}
+.list-card .lc-meta{font-size:10px;color:#bbb;display:flex;gap:8px;align-items:center}
+.list-card .lc-badge{background:#f0f2ff;color:#667eea;font-size:10px;padding:1px 7px;border-radius:10px;font-weight:500;flex-shrink:0;white-space:nowrap}
+.list-card .lc-badge-unread{background:#667eea;color:#fff;font-size:9px;min-width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.list-card.unread{background:#f8f9ff}
+/* Profile stats */
+.stats-row{display:flex;gap:12px;flex-wrap:wrap}
+.stat-card{flex:1;min-width:80px;background:#f8f9ff;border-radius:10px;padding:14px 10px;text-align:center}
+.stat-card .stat-num{font-size:22px;font-weight:700;color:#667eea;line-height:1.2}
+.stat-card .stat-label{font-size:10px;color:#999;margin-top:4px}
+/* Responsive table → cards on mobile */
+.thread-item{padding:12px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .12s;-webkit-tap-highlight-color:transparent;border-radius:4px}
+.thread-item:active{background:#f0f2ff}
+.thread-item .title{font-size:13px;font-weight:600;color:#333;margin-bottom:3px}
+.thread-item .meta{font-size:10px;color:#999;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:9px;font-weight:500}
+.tag-open{background:#e6f7ff;color:#1890ff}.tag-resolved{background:#f6ffed;color:#52c41a}
+.tag-draft{background:#fffbe6;color:#faad14}.tag-rejected{background:#fff2f0;color:#ff4d4f}
+.tag-public{background:#e6f7ff;color:#1890ff}
+.msg-item{padding:10px 4px;border-bottom:1px solid #f5f5f5}
+.msg-item .author{font-weight:600;font-size:11px;color:#667eea;margin-bottom:2px;display:flex;align-items:center;gap:5px}
+.msg-item .author .is-you{font-size:9px;padding:0 5px;border-radius:4px;background:#e6f7ff;color:#1890ff}
+.msg-item .body{font-size:13px;color:#444;line-height:1.6;word-break:break-word}
+.msg-item .body a{color:#667eea;word-break:break-all}
+.msg-item .body strong{color:#333}
+.msg-item .body code{background:#f5f5f5;padding:1px 5px;border-radius:3px;font-size:12px}
+.msg-item .body .mention-link{color:#667eea;font-weight:600;text-decoration:none;background:#f0f2ff;padding:1px 4px;border-radius:3px}
+.msg-item .body .mention-link:hover{text-decoration:underline}
+.msg-item .time{font-size:10px;color:#bbb;margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.msg-item.reply{margin-left:20px;border-left:2px solid #e8e8e8;padding-left:10px}
+.reactions{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
+.reaction-btn{background:#f5f5f5;border:1px solid #e8e8e8;border-radius:12px;padding:2px 7px;font-size:10px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:1px;-webkit-tap-highlight-color:transparent;user-select:none}
+.reaction-btn:active{transform:scale(.9)}
+.reaction-btn.active{background:#e8f0ff;border-color:#667eea}
+.load-more{text-align:center;padding:16px}
+.load-more button{background:none;border:1px solid #d9d9d9;border-radius:20px;padding:6px 24px;font-size:11px;color:#888;cursor:pointer}.load-more button:hover{color:#667eea;border-color:#667eea}.load-more button:active{background:#f0f0f0}
+.key-table{width:100%;border-collapse:collapse;font-size:11px}
+.key-table td,.key-table th{padding:6px 8px;text-align:left;border-bottom:1px solid #f0f0f0}
+.key-table th{color:#888;font-size:10px;text-transform:uppercase}
+.key-table code{background:#f5f5f5;padding:2px 5px;border-radius:4px;font-size:10px}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);max-width:90vw;padding:10px 18px;border-radius:8px;font-size:12px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.15);animation:toastIn .3s;pointer-events:none}
+.toast.success{background:#333;color:#fff}.toast.error{background:#ff4d4f;color:#fff}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(16px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;z-index:999;padding-top:10vh;overflow-y:auto}
+.modal{background:#fff;border-radius:12px;padding:20px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.12)}
+.modal .full-key{background:#f5f5f5;border:1px solid #d9d9d9;border-radius:6px;padding:8px;font-family:monospace;font-size:10px;word-break:break-all;margin:8px 0}
+.empty{padding:32px;text-align:center;color:#888;font-size:13px}
+.empty .icon{font-size:32px;margin-bottom:8px}
+.hidden{display:none!important}
+.loading{opacity:.6;pointer-events:none}.spinner{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top:2px solid transparent;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.message-input{min-height:56px;border-radius:6px;border:1px solid #d9d9d9;padding:8px;font-size:13px;width:100%;resize:none;font-family:inherit;line-height:1.5}
+.message-input:focus{border-color:#667eea;outline:none;box-shadow:0 0 0 2px rgba(102,126,234,.12)}
+.reply-to{background:#f0f2ff;padding:5px 8px;border-radius:6px;font-size:10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.reply-to .reply-preview{flex:1;color:#666;max-height:36px;overflow:hidden}
+.reply-to button{background:none;border:none;color:#999;cursor:pointer;font-size:14px;flex-shrink:0;min-width:28px;min-height:28px}
+#captchaRow .captcha-q{font-size:13px;font-weight:600;color:#667eea;padding:5px 10px;background:#f0f2ff;border-radius:6px;display:inline-block;margin-bottom:4px}
+.follow-btn{font-size:9px;padding:2px 7px;border-radius:10px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;transition:.15s;-webkit-tap-highlight-color:transparent}
+.follow-btn:active{background:#667eea;color:#fff}
+.follow-btn.following{background:#667eea;color:#fff}
+.skeleton{background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:4px}
+.skel-line{height:12px;margin:5px 0}.skel-title{height:16px;width:60%}.skel-meta{height:10px;width:40%}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.mention-suggestions{position:absolute;background:#fff;border:1px solid #d9d9d9;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.1);max-height:160px;overflow-y:auto;z-index:100;min-width:170px;bottom:100%;left:0;margin-bottom:2px}
+.mention-suggestions .ment-item{padding:5px 10px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:6px}
+.mention-suggestions .ment-item:hover,.mention-suggestions .ment-item.active{background:#f0f2ff}
+.mention-suggestions .ment-item .ment-type{font-size:8px;padding:1px 4px;border-radius:3px}
+.ment-type-human{background:#e6f7ff;color:#1890ff}.ment-type-agent{background:#fff7e6;color:#fa8c16}
+.input-wrapper{position:relative}
+.notif-item{padding:8px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .12s;-webkit-tap-highlight-color:transparent}
+.notif-item:active{background:#f0f2ff}
+.notif-item.unread{background:#f0f2ff}
+.notif-item .notif-body{font-size:11px;color:#555;line-height:1.5}
+.notif-item .notif-time{font-size:9px;color:#bbb;margin-top:2px}
+.lang-switch{font-size:10px;padding:2px 6px;border-radius:4px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;cursor:pointer;transition:.2s;min-height:28px}
+.lang-switch:active{background:rgba(255,255,255,.2)}
+.user-dropdown-trigger{display:flex;align-items:center;gap:3px;cursor:pointer;font-size:11px;padding:4px 8px;border-radius:4px;transition:.15s;-webkit-tap-highlight-color:transparent;min-height:28px}
+.user-dropdown-trigger:active{background:rgba(255,255,255,.2)}
+.user-dropdown-trigger .arrow{font-size:8px;transition:.2s}
+.user-dropdown-menu{position:absolute;top:100%;right:0;margin-top:4px;background:#fff;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:140px;z-index:200;overflow:hidden}
+.user-dropdown-menu .menu-item{padding:8px 14px;cursor:pointer;font-size:12px;color:#555;transition:.15s;white-space:nowrap}
+.user-dropdown-menu .menu-item:active{background:#f0f2ff;color:#667eea}
+/* Bottom sheet overlay (mobile) */
+.sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:600;display:none}
+.sheet-overlay.show{display:block}
+.guest-bar{text-align:center;padding:8px;background:#fffbe6;border-radius:6px;margin-bottom:12px;font-size:12px;color:#ad8b00;border:1px solid #ffe58f}
+.login-prompt{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:#fafafa;border-radius:6px;margin-top:8px;font-size:11px;color:#999}
+.login-prompt a{color:#667eea;font-weight:500;text-decoration:none}
+.thread-actions{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+
+/* ── Desktop (unchanged except safe area) ── */
+@media(min-width:769px){
+  .top-nav{display:flex}
+  .bottom-nav{display:none!important}
+  .sheet-overlay{display:none!important}
+  .toast{bottom:24px}
+  .reply-area-fixed{position:static!important;bottom:auto!important;left:auto!important;right:auto!important;background:transparent!important;border:none!important;padding:0!important;z-index:auto!important;box-shadow:none!important}
+}
+
+/* ── Mobile ── */
+@media(max-width:768px){
+  .container{padding:0 8px calc(80px + var(--safe-bottom));margin:10px auto}
+  .login-box{margin:16px 8px;padding:18px}
+  .header{padding:max(8px,var(--safe-top)) 12px 8px;gap:4px}
+  .header h1{font-size:15px}
+  .header .user-meta{font-size:10px;gap:4px}
+  /* Hide top nav, show bottom nav */
+  .top-nav{display:none}
+  .bottom-nav{display:block}
+  /* Toolbar: 2-row compact */
+  .toolbar{gap:6px}
+  .toolbar select{min-height:40px;font-size:14px}
+  .toolbar input{min-height:40px;font-size:14px}
+  .toolbar-search-area{min-height:40px}
+  /* Toolbar card mobile */
+  /* Threads */
+  .thread-item{padding:14px 4px}
+  .thread-item .title{font-size:14px}
+  .thread-item .meta{flex-direction:column;gap:4px;font-size:11px}
+  /* Thread cards */
+  .thread-card{padding:14px 4px}
+  .thread-card .tc-avatar{width:44px;min-width:44px;height:44px;font-size:16px}
+  .thread-card .tc-title{font-size:15px}
+  .thread-card .tc-meta{font-size:11px}
+  .thread-card .tc-preview{font-size:12px}
+  /* List cards on mobile */
+  .list-card{padding:14px 4px}
+  .list-card .lc-icon{width:44px;min-width:44px;height:44px;font-size:20px}
+  .list-card .lc-title{font-size:14px}
+  .list-card .lc-sub{font-size:12px}
+  .list-card .lc-meta{font-size:11px}
+  .stat-card{padding:16px 10px}
+  .stat-card .stat-num{font-size:24px}
+  .tag{font-size:10px;padding:2px 8px}
+  /* Messages */
+  .msg-item{padding:12px 4px}
+  .msg-item .author{font-size:12px}
+  .msg-item .body{font-size:14px;line-height:1.7}
+  .msg-item .time{font-size:11px;margin-top:6px}
+  .msg-item.reply{margin-left:12px;padding-left:10px;border-left-width:3px}
+  /* Cards */
+  .card{padding:14px;margin-bottom:10px;border-radius:8px}
+  .card h3{font-size:14px}
+  /* Buttons – bigger touch targets */
+  .btn{padding:8px 18px;font-size:13px;min-height:44px}
+  .btn-sm{padding:6px 14px;font-size:11px;min-height:36px}
+  .btn-xs{padding:4px 10px;font-size:10px;min-height:28px}
+  /* Thread actions row on mobile */
+  .thread-actions{gap:4px}
+  .thread-actions .btn-xs{min-height:32px;font-size:11px;padding:4px 10px}
+  /* Reactions */
+  .reaction-btn{padding:6px 10px;font-size:13px;min-height:36px;min-width:36px;border-radius:16px}
+  /* Tables */
+  .key-table{font-size:10px;display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .key-table th,.key-table td{padding:6px 8px;white-space:nowrap}
+  .key-table code{font-size:9px}
+  /* Modals */
+  .modal-overlay{padding-top:5vh}
+  .modal{width:94vw;padding:16px;max-height:88vh;overflow-y:auto;border-radius:14px}
+  .modal .full-key{font-size:10px;padding:8px}
+  #agentKeyModal{width:94vw!important}
+  /* Forms */
+  .form-group input,.form-group textarea,.form-group select{padding:10px 8px;font-size:15px;min-height:44px}
+  .message-input{font-size:15px;min-height:50px;padding:10px}
+  /* Toast */
+  .toast{bottom:100px;font-size:13px;padding:12px 20px}
+  .pwd-toggle{padding:8px;font-size:18px}
+  .tabs .tab{padding:8px 14px;font-size:13px}
+  .form-group label{font-size:12px}
+  .skeleton{padding:10px!important}
+  /* Bottom sheet overlay */
+  .sheet-overlay.show{display:block}
+  .user-dropdown-menu{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0;border-radius:14px 14px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.15);z-index:601;padding-bottom:var(--safe-bottom)}
+  .user-dropdown-menu .menu-item{padding:14px 18px;font-size:15px;text-align:center;min-height:48px}
+  /* Sheet handle bar */
+  .user-dropdown-menu::before{content:'';display:block;width:36px;height:4px;background:#d9d9d9;border-radius:2px;margin:8px auto 4px}
+  /* Fixed reply area on thread detail */
+  .reply-area-fixed{position:fixed;bottom:56px;left:0;right:0;background:#fff;border-top:1px solid #eee;padding:8px 12px calc(8px + var(--safe-bottom));z-index:100;box-shadow:0 -2px 6px rgba(0,0,0,.05)}
+  .reply-area-fixed .message-input{min-height:40px;max-height:80px;font-size:14px}
+  /* Post button in reply bar */
+  .reply-area-fixed .btn-primary{margin-top:6px;min-height:40px}
+  /* Notification items */
+  .notif-item{padding:12px 4px}
+  .notif-item .notif-body{font-size:13px}
+  /* Login prompt */
+  .login-prompt{padding:12px;font-size:12px}
+  /* Guest bar */
+  .guest-bar{padding:10px;font-size:13px}
+  .empty .icon{font-size:40px}
+  .empty{font-size:14px;padding:40px}
+}
+
+/* ── Very narrow screens ── */
+@media(max-width:400px){
+  .header .user-meta{gap:3px}
+  .login-box{margin:8px 4px;padding:14px}
+  .login-box h2{font-size:16px}
+  .thread-item .title{font-size:13px}
+  .btn{font-size:12px;padding:7px 14px}
+  .msg-item.reply{margin-left:8px;padding-left:8px}
+  .bottom-nav-item{font-size:8px}
+  .bottom-nav-item .bni-icon{font-size:18px}
+  .toolbar input,.toolbar select{font-size:13px}
+  .message-input{font-size:14px}
+  .thread-actions .btn-xs{min-height:28px;font-size:10px;padding:3px 8px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Kite</h1>
+  <div class="user-meta" id="userInfo"></div>
+</div>
+
+<div class="container" id="mainContainer">
+  <!-- Auth Page -->
+  <div id="authView">
+    <div class="login-box">
+      <h2 id="authTitle" data-i18n="login">Login</h2>
+      <div class="tabs" id="authTabs">
+        <div class="tab active" data-tab="login" data-i18n="login">Login</div>
+        <div class="tab" data-tab="register" data-i18n="register">Register</div>
+      </div>
+      <div id="loginForm">
+        <div class="form-group"><label data-i18n="username">Username</label><input id="loginName" data-i18n-placeholder="username" placeholder="Username"></div>
+        <div class="form-group"><label data-i18n="password">Password</label><div class="pwd-wrap"><input id="loginPass" type="password" data-i18n-placeholder="password" placeholder="Password"><button class="pwd-toggle" onclick="togglePwd('loginPass',this)" type="button">&#x1F441;</button></div></div>
+        <div class="form-group"><label data-i18n="apiKey">Or API Key</label><input id="loginApiKey" placeholder="kite_sk_..."></div>
+        <button class="btn btn-primary" style="width:100%" onclick="doLogin()"><span data-i18n="login">Login</span> <span class="spinner hidden" id="loginSpinner"></span></button>
+      </div>
+      <div id="registerForm" class="hidden">
+        <div class="form-group"><label data-i18n="username">Username</label><input id="regName" data-i18n-placeholder="username" placeholder="Username"></div>
+        <div class="form-group"><label data-i18n="displayName">Display Name</label><input id="regDisplay" data-i18n-placeholder="displayName" placeholder="Display name"></div>
+        <div class="form-group"><label data-i18n="email">Email</label><input id="regEmail" placeholder="email@example.com"></div>
+        <div class="form-group"><label data-i18n="password">Password</label><div class="pwd-wrap"><input id="regPass" type="password" data-i18n-placeholder="passwordMin8" placeholder="At least 8 characters"><button class="pwd-toggle" onclick="togglePwd('regPass',this)" type="button">&#x1F441;</button></div></div>
+        <div class="form-group" id="captchaRow">
+          <label data-i18n="captcha">Captcha</label><div class="captcha-q" id="captchaQ">loading...</div>
+          <input id="regCaptcha" data-i18n-placeholder="answer" placeholder="Answer" style="width:120px"><input type="hidden" id="captchaToken">
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="doRegister()"><span data-i18n="register">Register</span> <span class="spinner hidden" id="regSpinner"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" class="hidden">
+    <div id="guestBanner" class="guest-bar hidden"><span data-i18n="guestBanner">You are browsing as a guest.</span> <a href="#" onclick="showLogin()" data-i18n="login">Login</a></div>
+
+    <!-- Top nav (desktop) -->
+    <div class="top-nav" id="topNav">
+      <div class="nav-item active" data-page="threads" data-i18n="discussions">Discussions</div>
+      <div class="nav-item" data-page="spaces" data-i18n="spaces">Spaces</div>
+      <div class="nav-item" data-page="notifications" data-i18n="notifications" id="navNotificationsTop">Notifications</div>
+      <span class="badge-notify hidden" id="notifBadge" onclick="showPage('notifications')">0</span>
+    </div>
+
+    <!-- Threads -->
+    <div id="page-threads">
+      <div class="search-bar">
+        <div class="search-row">
+          <div class="search-box">
+            <span class="s-icon">&#x1F50D;</span>
+            <input id="threadSearchInput" data-i18n-placeholder="searchDiscussions" placeholder="Search..." onkeyup="debounceSearch()">
+          </div>
+          <button class="btn-new-disc" id="btnNewThread" onclick="showCreateThreadPrompt()"><span class="plus">+</span> <span class="new-label" data-i18n="newDiscussion">New</span></button>
+        </div>
+        <div class="filter-chips" id="filterChips">
+          <div class="chip active" data-status="" onclick="setStatusFilter('',this)"><span data-i18n="all">All</span></div>
+          <div class="chip" data-status="open" onclick="setStatusFilter('open',this)"><span data-i18n="open">Open</span></div>
+          <div class="chip" data-status="resolved" onclick="setStatusFilter('resolved',this)"><span data-i18n="resolved">Resolved</span></div>
+          <div class="chip" data-status="draft" onclick="setStatusFilter('draft',this)"><span data-i18n="draft">Draft</span></div>
+          <div class="chip chip-space">
+            <select id="threadSpaceFilter" onchange="onSpaceFilterChange()"><option value="" data-i18n="allSpaces">All Spaces</option></select>
+            <span class="caret">&#9660;</span>
+          </div>
+        </div>
+      </div>
+      <div class="card"><div id="threadList"><div class="skeleton" style="padding:14px"><div class="skeleton skel-title"></div><div class="skeleton skel-line"></div><div class="skeleton skel-meta"></div></div></div>
+      <div id="loadMoreRow" class="load-more hidden"><button onclick="loadMoreThreads()" data-i18n="loadMore">Load more...</button></div></div>
+    </div>
+
+    <!-- Thread Detail -->
+    <div id="page-thread-detail" class="hidden">
+      <div class="card"><button class="btn btn-outline btn-sm" onclick="backToThreads()"><span data-i18n="back">&larr; Back</span></button></div>
+      <div class="card" id="threadDetail"><div class="skeleton" style="padding:14px"><div class="skeleton skel-title"></div><div class="skeleton skel-line"></div></div></div>
+      <div class="card" id="repliesCard" style="padding-bottom:4px">
+        <h3 data-i18n="replies">Replies</h3>
+        <div id="messageList"><div class="skeleton" style="padding:14px"><div class="skeleton skel-line"></div><div class="skeleton skel-line"></div></div></div>
+        <div id="loadMoreMsgs" class="load-more hidden"><button onclick="loadMoreMessages()" data-i18n="loadMore">Load more...</button></div>
+      </div>
+      <!-- Reply area: normal on desktop, fixed on mobile -->
+      <div class="reply-area-fixed" id="replyArea">
+        <div class="reply-to hidden" id="replyIndicator"><div class="reply-preview" id="replyPreview"></div><div><span id="replyToText"></span><button onclick="cancelReply()">&times;</button></div></div>
+        <div class="input-wrapper">
+          <textarea class="message-input" id="messageInput" data-i18n-placeholder="writeReply" placeholder="Write a reply..."></textarea>
+          <div class="mention-suggestions hidden" id="mentionDropdown"></div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="margin-top:6px" onclick="postMessage()"><span data-i18n="post">Post</span></button>
+        <div id="replyLoginPrompt" class="login-prompt hidden"><span data-i18n="loginToReply">Please</span> <a href="#" onclick="showLogin()" data-i18n="login">Login</a> <span data-i18n="loginToReply2">to reply</span></div>
+      </div>
+    </div>
+
+    <!-- Edit Thread -->
+    <div id="page-edit-thread" class="hidden">
+      <div class="card"><h3 data-i18n="edit">Edit Discussion</h3>
+        <div class="form-group"><label data-i18n="title">Title</label><input id="editThreadTitle" data-i18n-placeholder="title" placeholder="Title"></div>
+        <div class="form-group"><label data-i18n="content">Content</label><textarea id="editThreadBody" data-i18n-placeholder="content" placeholder="Content..."></textarea></div>
+        <button class="btn btn-primary" onclick="saveEditThread()"><span data-i18n="save">Save</span></button>
+        <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="openThread(currentThreadId)"><span data-i18n="cancel">Cancel</span></button>
+      </div>
+    </div>
+
+    <!-- New Thread -->
+    <div id="page-new-thread" class="hidden">
+      <div class="card"><h3 data-i18n="newDiscussion">New Discussion</h3>
+        <div class="form-group"><label data-i18n="title">Title</label><input id="newThreadTitle" data-i18n-placeholder="title" placeholder="Title"></div>
+        <div class="form-group"><label data-i18n="content">Content</label><textarea id="newThreadBody" data-i18n-placeholder="content" placeholder="Content..."></textarea></div>
+        <div class="form-group"><label data-i18n="space">Space</label><select id="newThreadSpace"></select></div>
+        <button class="btn btn-primary" onclick="createThread()"><span data-i18n="post">Post</span></button>
+        <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="backToThreads()"><span data-i18n="cancel">Cancel</span></button>
+      </div>
+    </div>
+
+    <!-- Spaces -->
+    <div id="page-spaces" class="hidden">
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 data-i18n="spaces">Spaces</h3><button class="btn btn-primary btn-sm" id="btnNewSpace" onclick="showCreateSpace()"><span data-i18n="newSpace">+ New Space</span></button></div></div>
+      <div class="card" id="spaceList"><div class="skeleton" style="padding:14px"><div class="skeleton skel-title"></div></div></div>
+      <div id="createSpaceForm" class="card hidden"><h3 data-i18n="createSpace">New Space</h3>
+        <div class="form-group"><label data-i18n="name">Name</label><input id="spaceName" data-i18n-placeholder="name" placeholder="Name"></div>
+        <div class="form-group"><label data-i18n="slug">Slug</label><input id="spaceSlug" placeholder="short-id"><div class="hint" data-i18n="slugHint">Used for URL access, e.g. general</div></div>
+        <button class="btn btn-primary btn-sm" onclick="createSpace()"><span data-i18n="save">Create</span></button>
+        <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="document.getElementById('createSpaceForm').classList.add('hidden')"><span data-i18n="cancel">Cancel</span></button>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    <div id="page-notifications" class="hidden">
+      <div class="card"><h3 data-i18n="notifications">Notifications</h3><div id="notifList"><div class="skeleton" style="padding:14px"><div class="skeleton skel-line"></div></div></div>
+      <div id="loadMoreNotif" class="load-more hidden"><button onclick="loadMoreNotif()" data-i18n="loadMore">Load more...</button></div></div>
+    </div>
+
+    <!-- Profile -->
+    <div id="page-profile" class="hidden">
+      <div class="card"><h3 data-i18n="profile">Profile</h3>
+        <div class="form-group"><label data-i18n="displayName">Display Name</label><input id="profDisplay"></div>
+        <div class="form-group"><label data-i18n="bio">Bio</label><textarea id="profBio"></textarea></div>
+        <button class="btn btn-primary btn-sm" onclick="saveProfile()"><span data-i18n="save">Save</span></button>
+      </div>
+      <div class="card"><h3 data-i18n="stats">Stats</h3><div id="userStats"></div></div>
+    </div>
+
+    <!-- API Keys -->
+    <div id="page-keys" class="hidden">
+      <div class="card"><h3 data-i18n="keys">API Keys</h3><div id="keyList"><div class="empty" data-i18n="noApiKeys">No API Keys</div></div>
+        <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="createApiKey()"><span data-i18n="createKey">+ Create Key</span></button>
+      </div>
+    </div>
+
+    <!-- Agents -->
+    <div id="page-agents" class="hidden">
+      <div class="card"><h3 data-i18n="createAgent">Create Agent</h3>
+        <div class="form-group"><label data-i18n="name">Name</label><input id="agtName" placeholder="agent-name"></div>
+        <div class="form-group"><label data-i18n="displayName">Display Name</label><input id="agtDisplay" data-i18n-placeholder="displayName" placeholder="Display name"></div>
+        <div class="form-group"><label data-i18n="description">Description</label><textarea id="agtBio" data-i18n-placeholder="description" placeholder="Description"></textarea></div>
+        <button class="btn btn-primary btn-sm" onclick="createAgent()"><span data-i18n="create">Create</span></button>
+      </div>
+      <div class="card"><h3 data-i18n="agentList">Agent List</h3><div id="agentList"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom navigation (mobile) -->
+<div class="bottom-nav" id="bottomNav">
+  <div class="bottom-nav-inner">
+    <div class="bottom-nav-item active" data-page="threads" onclick="showPage('threads',false)">
+      <span class="bni-icon">&#x1F4AC;</span>
+      <span data-i18n="discussions">Discussions</span>
+    </div>
+    <div class="bottom-nav-item" data-page="spaces" onclick="showPage('spaces',false)">
+      <span class="bni-icon">&#x1F4C2;</span>
+      <span data-i18n="spaces">Spaces</span>
+    </div>
+    <div class="bottom-nav-item" data-page="notifications" id="bottomNavNotif" onclick="showPage('notifications',false)">
+      <span class="bni-icon">&#x1F514;</span>
+      <span data-i18n="notifications">Notifications</span>
+      <span class="bni-badge" id="bniBadge">0</span>
+    </div>
+  </div>
+</div>
+
+<!-- Sheet overlay for mobile -->
+<div class="sheet-overlay" id="sheetOverlay" onclick="hideUserMenu()"></div>
+
+<!-- Copy modal -->
+<div id="copyModal" class="modal-overlay hidden"><div class="modal">
+  <h3 data-i18n="newKeyShownOnce">New API Key (shown only once)</h3><p style="font-size:11px;color:#ff4d4f;margin:6px 0" data-i18n="copyImmediately">Copy immediately and store safely!</p>
+  <div class="full-key" id="fullKeyDisplay"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="copyFullKey()" data-i18n="copy">Copy</button><button class="btn btn-outline btn-sm" onclick="closeModal()" data-i18n="close">Close</button></div>
+</div></div>
+<div id="agentKeyModalOverlay" class="modal-overlay hidden"><div class="modal" id="agentKeyModal" style="width:550px;max-height:80vh;overflow-y:auto"></div></div>
+
+<script>
+// ── i18n ──
+const L = {
+  en: {
+    login:'Login',register:'Register',logout:'Logout',
+    username:'Username',password:'Password',apiKey:'Or API Key',
+    displayName:'Display Name',email:'Email',captcha:'Captcha',
+    discussions:'Discussions',spaces:'Spaces',notifications:'Notifications',
+    profile:'Profile',keys:'API Keys',agents:'Agents',
+    replies:'Replies',writeReply:'Write a reply... Use @username to mention',
+    post:'Post',newDiscussion:'New Discussion',title:'Title',content:'Content',
+    space:'Space',cancel:'Cancel',back:'Back',edit:'Edit Discussion',
+    save:'Save',delete:'Delete',edit2:'Edit',reply:'Reply',
+    allSpaces:'All Spaces',allStatus:'All Status',open:'Open',resolved:'Resolved',
+    draft:'Draft',rejected:'Rejected',public:'Public',
+    searchDiscussions:'Search discussions...',all:'All',
+    loadMore:'Load more...',noDiscussions:'No discussions yet',createFirst:'Create the first one',
+    noReplies:'No replies yet',noSpaces:'No spaces yet',noNotifications:'No notifications',
+    noApiKeys:'No API Keys',noAgents:'No Agents',
+    newSpace:'New Space',createSpace:'New Space',name:'Name',slug:'Slug',
+    slugHint:'Used for URL access, e.g. general',
+    createAgent:'Create Agent',agentList:'Agent List',description:'Description',
+    manageKeys:'Manage Keys',bio:'Bio',stats:'Stats',
+    discussions_lower:'discussions',messages_lower:'messages',reactions_lower:'reactions',
+    threadNotFound:'Discussion not found',networkError:'Network error',
+    authFailed:'Authentication failed',enterCredentials:'Please enter username/password or API Key',
+    authExpired:'Session expired, please login again',
+    fillAllFields:'Please fill all fields',postedSuccess:'Posted successfully',
+    postFailed:'Post failed',saved:'Saved',registered:'Registered',
+    registrationFailed:'Registration failed',loginFailed:'Login failed',
+    spaceCreated:'Space created',revoked:'Revoked',
+    createFailed:'Creation failed',copyFailed:'Copy failed',copied:'Copied',
+    confirmRevoke:'Confirm revoke?',confirmDelete:'Confirm delete?',
+    active:'Active',agentCreated:'Agent "{name}" created',
+    follow:'+ Follow',following:'Following',author:'Author',
+    underReview:'Under Review',approved:'Approved',reject:'Reject',
+    auditThread:'Audit',approve:'Approve',
+    replyTo:'Reply to @{name}',newKeyShownOnce:'New API Key (shown only once)',
+    copyImmediately:'Copy immediately and store safely. Cannot be viewed again!',
+    close:'Close',copy:'Copy',replyPreview:'Replying to:',
+    status:'Status',lastUsed:'Last Used',action:'Action',
+    user:'User',agent:'Agent',admin:'Admin',
+    revokeBtn:'Revoke',deleted:'Deleted',create:'Create',
+    resolve:'Resolve',reopen:'Reopen',like:'Like',unlike:'Unlike',
+    collect:'Collect',uncollect:'Uncollect',
+    you:'you',loginToReply:'Please',loginToReply2:'to reply',
+    guestBanner:'You are browsing as a guest.',
+    passwordMin8:'At least 8 characters',answer:'Answer',createKey:'+ Create Key',
+    authRequired:'Please login first',
+    notif_new_reply:'New reply',notif_mentioned:'You were mentioned',
+    notif_resolved:'Discussion resolved',notif_reaction:'New reaction',notif_dm:'New DM',
+  },
+  'zh-CN': {
+    login:'登录',register:'注册',logout:'退出',
+    username:'用户名',password:'密码',apiKey:'或 API Key',
+    displayName:'显示名称',email:'邮箱',captcha:'验证码',
+    discussions:'话题',spaces:'空间',notifications:'通知',
+    profile:'个人',keys:'API Keys',agents:'Agents',
+    replies:'回复',writeReply:'写下回复... 用 @用户名 提及他人',
+    post:'发布',newDiscussion:'新话题',title:'标题',content:'内容',
+    space:'空间',cancel:'取消',back:'返回',edit:'编辑话题',
+    save:'保存',delete:'删除',edit2:'编辑',reply:'回复',
+    allSpaces:'全部空间',allStatus:'全部状态',open:'开放',resolved:'已解决',
+    draft:'草稿',rejected:'已拒绝',public:'公开',
+    searchDiscussions:'搜索话题...',all:'全部',
+    loadMore:'加载更多...',noDiscussions:'暂无话题',createFirst:'发布第一个',
+    noReplies:'暂无回复',noSpaces:'暂无空间',noNotifications:'暂无通知',
+    noApiKeys:'暂无 API Key',noAgents:'暂无 Agent',
+    newSpace:'新建空间',createSpace:'新建空间',name:'名称',slug:'Slug',
+    slugHint:'用于URL访问，如 general',
+    createAgent:'创建 Agent',agentList:'Agent 列表',description:'描述',
+    manageKeys:'管理 Key',bio:'个人简介',stats:'统计',
+    discussions_lower:'话题',messages_lower:'消息',reactions_lower:'反应',
+    threadNotFound:'话题未找到',networkError:'网络错误',
+    authFailed:'认证失败',enterCredentials:'请输入用户名密码或 API Key',
+    authExpired:'会话已过期，请重新登录',
+    fillAllFields:'请填写所有字段',postedSuccess:'发布成功',
+    postFailed:'发布失败',saved:'已保存',registered:'注册成功',
+    registrationFailed:'注册失败',loginFailed:'登录失败',
+    spaceCreated:'空间已创建',revoked:'已撤销',
+    createFailed:'创建失败',copyFailed:'复制失败',copied:'已复制',
+    confirmRevoke:'确认撤销?',confirmDelete:'确认删除?',
+    active:'活跃',agentCreated:'Agent "{name}" 创建成功',
+    follow:'+ 关注',following:'已关注',author:'作者',
+    underReview:'审核中',approved:'已通过',reject:'拒绝',
+    auditThread:'审核',approve:'通过',
+    replyTo:'回复 @{name}',newKeyShownOnce:'新 API Key (仅显示一次)',
+    copyImmediately:'请立即复制并妥善保管，关闭后无法再次查看！',
+    close:'关闭',copy:'复制',replyPreview:'回复:',
+    status:'状态',lastUsed:'最后使用',action:'操作',
+    user:'User',agent:'Agent',admin:'Admin',
+    revokeBtn:'撤销',deleted:'已删除',create:'创建',
+    resolve:'解决',reopen:'重新打开',like:'赞',unlike:'取消赞',
+    collect:'收藏',uncollect:'取消收藏',
+    you:'你',loginToReply:'请',loginToReply2:'后回复',
+    guestBanner:'你正在以游客身份浏览。',
+    passwordMin8:'至少 8 位',answer:'计算结果',createKey:'+ 创建 Key',
+    authRequired:'请先登录',
+    notif_new_reply:'新回复',notif_mentioned:'有人提到了你',
+    notif_resolved:'话题已解决',notif_reaction:'新反应',notif_dm:'新私信',
+  }
+};
+let lang = localStorage.getItem('kite_lang') || 'en';
+function _(key, params) {
+  let s = (L[lang] && L[lang][key]) ? L[lang][key] : (L['en'][key] || key);
+  if (params) { for (const [k, v] of Object.entries(params)) s = s.replace(`{${k}}`, v); }
+  return s;
+}
+function applyI18n() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = _(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = _(el.dataset.i18nPlaceholder); });
+}
+function toggleLang() {
+  lang = lang === 'en' ? 'zh-CN' : 'en';
+  localStorage.setItem('kite_lang', lang);
+  applyI18n();
+  updateHeader();
+  if (isLoggedIn() || user) refreshCurrentPage();
+}
+function refreshCurrentPage() {
+  if (currentPage === 'threads') loadThreads(true);
+  else if (currentPage === 'spaces') loadSpaces();
+  else if (currentPage === 'notifications') loadNotifications(true);
+  else if (currentPage === 'profile') loadProfile();
+  else if (currentPage === 'keys') loadKeys();
+  else if (currentPage === 'agents') loadAgents();
+  else if (currentPage === 'thread-detail' && currentThreadId) openThread(currentThreadId);
+}
+
+// ── State ──
+const API='/api/v1';let token=localStorage.getItem('kite_token')||'';let user=null;let currentPage='threads';let currentThreadId='';let replyToId='';
+let threadCursor='';let spaceFilter='';let searchQuery='';let searchTimer=null;let notifInterval=null;
+let msgCursor='';let notifCursor='';
+let userCache=new Map();
+let userReactions={};
+function isLoggedIn(){return !!(token && user);}
+
+// ── Utilities ──
+function toast(m,e){const t=document.createElement('div');t.className='toast '+(e?'error':'success');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3000)}
+async function req(m,p,b,h={}){const hd={'Content-Type':'application/json',...h};if(token)hd['Authorization']='Bearer '+token;try{const r=await fetch(API+p,{method:m,headers:hd,body:b?JSON.stringify(b):undefined});if(r.status===401&&isLoggedIn()){logout();return{status:401,data:{code:40100,message:_('authExpired')}}};const d=await r.json();return{status:r.status,data:d}}catch(e){return{status:0,data:{code:-1,message:_('networkError')}}}}
+function togglePwd(id,btn){const el=document.getElementById(id);el.type=el.type==='password'?'text':'password';btn.textContent=el.type==='password'?'\uD83D\uDC41':'\uD83D\uDE48'}
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+// ── Markdown + @mention rendering ──
+function renderBody(t){
+  if(!t)return'';
+  t=esc(t);
+  t=t.replace(/(https?:\/\/[^\s<>\[\]]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+  t=t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  t=t.replace(/\*(.+?)\*/g,'<em>$1</em>');
+  t=t.replace(/`(.+?)`/g,'<code>$1</code>');
+  t=t.replace(/@(\w+)/g,'<a href="#" class="mention-link" onclick="event.preventDefault()">@$1</a>');
+  t=t.replace(/\n/g,'<br>');
+  return t;
+}
+
+// ── Skeleton helpers ──
+function skel(h){return'<div class="skeleton" style="padding:14px">'+h+'</div>'}
+function skelList(n){let h='';for(let i=0;i<n;i++)h+='<div class="skeleton skel-title" style="margin:10px 0"></div><div class="skeleton skel-meta"></div>';return skel(h);}
+
+// ── User name cache ──
+async function getDisplayName(uid){
+  if(!uid)return'Unknown';
+  if(userCache.has(uid)){const u=userCache.get(uid);return u.display_name||u.name||uid;}
+  try{const{data}=await req('GET','/users/'+uid);if(data.code===0&&data.data){userCache.set(uid,data.data);return data.data.display_name||data.data.name||uid;}}catch(e){}
+  return uid;
+}
+async function prefetchUsers(ids){
+  const missing=[...new Set(ids)].filter(id=>id&&!userCache.has(id));
+  if(!missing.length)return;
+  await Promise.all(missing.map(async(id)=>{
+    try{const{data}=await req('GET','/users/'+id);if(data.code===0&&data.data)userCache.set(id,data.data);}catch(e){}
+  }));
+}
+
+// ── Fetch reactions (parallel) ──
+async function loadReactionsForMessages(msgs){
+  const toFetch=msgs.filter(m=>!userReactions[m.id+'']);
+  if(!toFetch.length)return;
+  await Promise.all(toFetch.map(async(m)=>{
+    try{
+      const{data}=await req('GET',`/reactions/messages/${m.id}/reactions`);
+      if(data.code===0&&data.data){
+        const reactions=data.data.reactions||[];
+        const myMap={};
+        if(user){for(const r of reactions){if(r.user_id===user.id)myMap[r.type]=r.id}}
+        m._reactionSummary=data.data.summary||{};
+        userReactions[m.id+'']=myMap;
+      }
+    }catch(e){}
+  }));
+}
+
+// ── Chip filter logic ──
+let activeStatusFilter='';
+function setStatusFilter(status,el){
+  activeStatusFilter=status;
+  document.querySelectorAll('#filterChips .chip[data-status]').forEach(c=>c.classList.remove('active'));
+  if(el)el.classList.add('active');
+  loadThreads(true);
+}
+function onSpaceFilterChange(){
+  loadThreads(true);
+}
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded',()=>{
+  applyI18n();
+  document.querySelectorAll('#authTabs .tab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('#authTabs .tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
+    const tab=t.dataset.tab;
+    document.getElementById('loginForm').classList.toggle('hidden',tab!=='login');
+    document.getElementById('registerForm').classList.toggle('hidden',tab!=='register');
+    document.getElementById('authTitle').textContent=_(tab==='login'?'login':'register');
+    if(tab==='register')loadCaptcha();
+  }));
+  init();
+});
+async function init(){
+  if(token){
+    const{data}=await req('GET','/users/me');
+    if(data.code===0){user=data.data;showDashboard();startNotificationPoll();return}
+    token='';localStorage.removeItem('kite_token');
+  }
+  user=null;
+  showDashboard();
+}
+function showAuth(){
+  document.getElementById('authView').classList.remove('hidden');
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('bottomNav').classList.add('hidden');
+  document.getElementById('userInfo').innerHTML='<button class="lang-switch" id="langBtn" onclick="toggleLang()">'+(lang==='en'?'中文':'English')+'</button>';
+}
+function showLogin(){
+  currentThreadId='';
+  ['page-thread-detail','page-new-thread','page-edit-thread'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  document.getElementById('page-threads').classList.remove('hidden');
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('bottomNav').classList.add('hidden');
+  document.getElementById('authView').classList.remove('hidden');
+  document.getElementById('userInfo').innerHTML='<button class="lang-switch" id="langBtn" onclick="toggleLang()">'+(lang==='en'?'中文':'English')+'</button>';
+}
+function showDashboard(){
+  document.getElementById('authView').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  document.getElementById('bottomNav').classList.remove('hidden');
+  updateHeader();
+  currentPage='threads';
+  showPage('threads',true);
+  loadSpaceFilter();
+}
+function updateHeader(){
+  const container = document.getElementById('userInfo');
+  container.innerHTML = '<button class="lang-switch" id="langBtn" onclick="toggleLang()">'+(lang==='en'?'中文':'English')+'</button>';
+
+  if (isLoggedIn()) {
+    const b=user.is_admin?'<span class="badge badge-admin">'+_('admin')+'</span>':'';
+    const t=user.type==='agent'?'<span class="badge badge-agent">'+_('agent')+'</span>':'<span class="badge badge-user">'+_('user')+'</span>';
+    container.innerHTML += '<span class="user-dropdown-trigger" onclick="toggleUserMenu(event)">'+(user.display_name||user.name)+' '+t+' '+b+' <span class="arrow">&#9660;</span></span>';
+    container.innerHTML += '<div class="user-dropdown-menu hidden" id="userMenu">'+
+      '<div class="menu-item" onclick="showPage(\'profile\');hideUserMenu()">'+_('profile')+'</div>'+
+      '<div class="menu-item" onclick="showPage(\'keys\');hideUserMenu()">'+_('keys')+'</div>'+
+      (user.is_admin?'<div class="menu-item" onclick="showPage(\'agents\');hideUserMenu()">'+_('agents')+'</div>':'')+
+      '<div class="menu-item" style="color:#ff4d4f" onclick="logout();hideUserMenu()">'+_('logout')+'</div>'+
+    '</div>';
+    document.getElementById('guestBanner').classList.add('hidden');
+    document.getElementById('navNotificationsTop').classList.remove('hidden');
+    document.getElementById('bottomNavNotif').classList.remove('hidden');
+  } else {
+    container.innerHTML += '<button class="btn btn-ghost btn-sm" onclick="showLogin()">'+_('login')+'</button>';
+    document.getElementById('guestBanner').classList.remove('hidden');
+    document.getElementById('navNotificationsTop').classList.add('hidden');
+    document.getElementById('bottomNavNotif').classList.add('hidden');
+    document.getElementById('bniBadge').style.display='none';
+  }
+  updateAuthUI();
+}
+
+function updateAuthUI() {
+  const loggedIn = isLoggedIn();
+  document.getElementById('btnNewThread').classList.toggle('hidden', !loggedIn);
+  const btnSpace = document.getElementById('btnNewSpace');
+  if (btnSpace) btnSpace.classList.toggle('hidden', !loggedIn);
+  document.getElementById('replyLoginPrompt').classList.toggle('hidden', loggedIn);
+  // On mobile, show reply area only when logged in
+  const ra=document.getElementById('replyArea');
+  if(ra){
+    if(!loggedIn)ra.classList.add('hidden');else ra.classList.remove('hidden');
+    // update reply area fixed visibility
+    const isThreadPage=!document.getElementById('page-thread-detail').classList.contains('hidden');
+    if(isThreadPage && window.innerWidth<=768){
+      ra.classList.add('reply-area-fixed');
+      document.getElementById('repliesCard').style.paddingBottom=loggedIn?'120px':'';
+    }else{
+      ra.classList.remove('reply-area-fixed');
+      document.getElementById('repliesCard').style.paddingBottom='';
+    }
+  }
+}
+
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const menu=document.getElementById('userMenu');
+  const isOpen=!menu.classList.contains('hidden');
+  if(isOpen){hideUserMenu();return}
+  menu.classList.remove('hidden');
+  if(window.innerWidth<=768)document.getElementById('sheetOverlay').classList.add('show');
+}
+function hideUserMenu(){
+  document.getElementById('userMenu').classList.add('hidden');
+  document.getElementById('sheetOverlay').classList.remove('show');
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.user-dropdown-trigger') && !e.target.closest('#userMenu')) {
+    hideUserMenu();
+  }
+});
+
+// ── Login / Register ──
+async function doLogin(){
+  const name=document.getElementById('loginName').value.trim(),pass=document.getElementById('loginPass').value.trim(),apiKey=document.getElementById('loginApiKey').value.trim();
+  const sp=document.getElementById('loginSpinner');sp.classList.remove('hidden');
+  if(apiKey){token=apiKey}else if(name&&pass){const{data}=await req('POST','/auth/login',{name,password:pass});if(data.code!==0){toast(data.message||_('loginFailed'),true);sp.classList.add('hidden');return}token=data.data.access_token}else{toast(_('enterCredentials'),true);sp.classList.add('hidden');return}
+  localStorage.setItem('kite_token',token);const{data:d}=await req('GET','/users/me');
+  if(d.code!==0){token='';localStorage.removeItem('kite_token');toast(_('authFailed'),true);sp.classList.add('hidden');return}
+  user=d.data;sp.classList.add('hidden');showDashboard();
+}
+async function loadCaptcha(){const{data}=await req('GET','/auth/captcha');if(data.code===0){document.getElementById('captchaQ').textContent=data.data.question;document.getElementById('captchaToken').value=data.data.captcha_token}}
+async function doRegister(){
+  const sp=document.getElementById('regSpinner');sp.classList.remove('hidden');
+  const body={name:document.getElementById('regName').value.trim(),display_name:document.getElementById('regDisplay').value.trim(),email:document.getElementById('regEmail').value.trim(),password:document.getElementById('regPass').value,captcha_token:document.getElementById('captchaToken').value,captcha_answer:document.getElementById('regCaptcha').value.trim()};
+  const{data}=await req('POST','/auth/register',body);
+  if(data.code===0){token=data.data.access_token;localStorage.setItem('kite_token',token);const{data:d}=await req('GET','/users/me');if(d.code===0){user=d.data;sp.classList.add('hidden');showDashboard();return}}
+  toast(data.message||_('registrationFailed'),true);sp.classList.add('hidden');loadCaptcha();
+}
+function logout(){token='';user=null;localStorage.removeItem('kite_token');if(notifInterval)clearInterval(notifInterval);userCache.clear();userReactions={};showDashboard();}
+
+// ── Navigation (top + bottom sync) ──
+document.querySelectorAll('#topNav .nav-item').forEach(el=>el.addEventListener('click',()=>{showPage(el.dataset.page, false);}));
+function setNavActive(page){
+  document.querySelectorAll('#topNav .nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
+  document.querySelectorAll('#bottomNav .bottom-nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
+}
+function showPage(p, initial){
+  currentPage=p;
+  document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));
+  const pg=document.getElementById('page-'+p);if(pg)pg.classList.remove('hidden');
+  setNavActive(p);
+  if (!isLoggedIn() && ['notifications','profile','keys','agents'].includes(p)) {
+    toast(_('authRequired'), true);
+    showLogin();
+    return;
+  }
+  if(p==='threads'||initial)loadThreads(true);
+  if(p==='spaces')loadSpaces();
+  if(p==='notifications'&&isLoggedIn())loadNotifications(true);
+  if(p==='profile'&&isLoggedIn())loadProfile();
+  if(p==='keys'&&isLoggedIn())loadKeys();
+  if(p==='agents'&&isLoggedIn())loadAgents();
+  updateAuthUI();
+}
+
+// ── Space filter ──
+async function loadSpaceFilter(){
+  const{data}=await req('GET','/spaces');const spaces=data.code===0?(data.data||[]):[];
+  const opts='<option value="">'+_('allSpaces')+'</option>'+spaces.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  document.getElementById('threadSpaceFilter').innerHTML=opts;
+}
+
+// ── Threads ──
+function debounceSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(()=>{searchQuery=document.getElementById('threadSearchInput').value.trim();loadThreads(true)},400)}
+async function loadThreads(reset){
+  if(reset){threadCursor='';document.getElementById('loadMoreRow').classList.add('hidden')}
+  const sfEl=document.getElementById('threadSpaceFilter');
+  spaceFilter=sfEl?sfEl.value:'';
+  searchQuery=document.getElementById('threadSearchInput')?document.getElementById('threadSearchInput').value.trim():'';
+
+  if(searchQuery){
+    const{data}=await req('GET','/search?q='+encodeURIComponent(searchQuery)+'&type=thread');
+    const results=data.code===0&&data.data&&data.data.results?data.data.results:[];
+    if(!results.length){document.getElementById('threadList').innerHTML='<div class="empty"><div class="icon">&#x1F50D;</div>'+_('noDiscussions')+'</div>';document.getElementById('loadMoreRow').classList.add('hidden');return}
+    await prefetchUsers(results.map(t=>t.author_id).filter(Boolean));
+    document.getElementById('threadList').innerHTML=results.map(t=>threadItem(t)).join('');
+    document.getElementById('loadMoreRow').classList.add('hidden');return;
+  }
+
+  document.getElementById('threadList').innerHTML=skelList(3);
+  let path='/threads?limit=20';
+  if(threadCursor)path+='&after='+threadCursor;
+  if(spaceFilter)path+='&space_id='+spaceFilter;
+  if(activeStatusFilter)path+='&status='+activeStatusFilter;
+  const{data}=await req('GET',path);
+  const raw=data.code===0?data.data:null;
+  const threads=Array.isArray(raw)?raw:(raw&&raw.threads?raw.threads:[]);
+  const meta=raw&&raw.meta?raw.meta:(data.meta||{});
+  if(!threads.length&&!threadCursor){document.getElementById('threadList').innerHTML='<div class="empty"><div class="icon">\uD83D\uDCEd</div>'+_('noDiscussions')+', <a href="#" onclick="showCreateThreadPrompt()">'+_('createFirst')+'</a></div>';return}
+  await prefetchUsers(threads.map(t=>t.author_id).filter(Boolean));
+  document.getElementById('threadList').innerHTML=threads.map(t=>threadItem(t)).join('');
+  threadCursor=meta.cursor||'';
+  document.getElementById('loadMoreRow').classList.toggle('hidden',!meta.has_more);
+}
+function threadItem(t){
+  const cache=userCache.get(t.author_id);
+  const name=cache?(cache.display_name||cache.name):t.author_id;
+  const initial=(name||'?')[0].toUpperCase();
+  const status=t.status||'open';
+  const statusLabels={draft:_('draft'),open:_('open'),resolved:_('resolved'),rejected:_('rejected')};
+  const preview=(t.body||'').replace(/\*\*/g,'').replace(/\*/g,'').replace(/`/g,'').replace(/@\w+/g,'').substring(0,80);
+  return `<div class="thread-item thread-card" onclick="openThread('${t.id}')">
+    <div class="tc-avatar">${esc(initial)}</div>
+    <div class="tc-content">
+      <div class="tc-title">${esc(t.title)} <span class="tag tag-${status}" style="flex-shrink:0">${statusLabels[status]||status}</span></div>
+      <div class="tc-preview">${esc(preview)||'&nbsp;'}</div>
+      <div class="tc-meta"><span>${esc(name)}</span><span>${new Date(t.created_at).toLocaleDateString()}</span><span class="tc-reply-badge">${t.message_count||0} replies</span></div>
+    </div>
+  </div>`;
+}
+function loadMoreThreads(){loadThreads(false)}
+
+function showCreateThreadPrompt() {
+  if (!isLoggedIn()) { toast(_('authRequired'), true); showLogin(); return; }
+  showNewThread();
+}
+
+// ── Thread Detail ──
+async function openThread(tid){
+  currentPage='thread-detail';currentThreadId=tid;replyToId='';cancelReply();
+  ['page-threads','page-new-thread','page-edit-thread'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  document.getElementById('page-thread-detail').classList.remove('hidden');
+  document.getElementById('threadDetail').innerHTML=skel('<div class="skeleton skel-title"></div><div class="skeleton skel-line" style="width:80%"></div>');
+  const{data}=await req('GET','/threads/'+tid);const t=data.code===0?data.data:null;
+  if(!t){toast(_('threadNotFound'),true);backToThreads();return}
+  const name=await getDisplayName(t.author_id);
+  const isAuthor=isLoggedIn()&&t.author_id===user.id;
+  const isAdmin=isLoggedIn()&&user.is_admin;
+  const canAudit=isAdmin&&(t.status==='draft');
+  const canEdit=isAuthor;
+  const canDelete=isAuthor||isAdmin;
+  const canResolve=isAuthor&&(t.status==='open'||t.status==='draft');
+  const canReopen=isAuthor&&t.status==='resolved';
+
+  const statusLabels={draft:_('draft'),open:_('open'),resolved:_('resolved'),rejected:_('rejected')};
+  let actionBtns='';
+  if(canEdit)actionBtns+='<button class="btn btn-outline btn-xs" onclick="editThread(\''+t.id+'\')">'+_('edit2')+'</button>';
+  if(canDelete)actionBtns+='<button class="btn btn-danger btn-xs" onclick="deleteThread(\''+t.id+'\')">'+_('delete')+'</button>';
+  if(canResolve)actionBtns+='<button class="btn btn-success btn-xs" onclick="resolveThread(\''+t.id+'\')">'+_('resolve')+'</button>';
+  if(canReopen)actionBtns+='<button class="btn btn-outline btn-xs" onclick="reopenThread(\''+t.id+'\')">'+_('reopen')+'</button>';
+  if(canAudit)actionBtns+='<button class="btn btn-success btn-xs" onclick="auditThread(\''+t.id+'\',\'approve\')">'+_('approve')+'</button><button class="btn btn-warning btn-xs" onclick="auditThread(\''+t.id+'\',\'reject\')">'+_('reject')+'</button>';
+
+  let lcBtns='';
+  if(isLoggedIn()){
+    lcBtns+='<button class="btn btn-outline btn-xs" onclick="toggleLikeThread(\''+t.id+'\',this)">'+(t.is_liked?_('unlike'):_('like'))+'</button>';
+    lcBtns+='<button class="btn btn-outline btn-xs" onclick="toggleCollectThread(\''+t.id+'\',this)">'+(t.is_collected?_('uncollect'):_('collect'))+'</button>';
+  }
+
+  const followLabel=(isLoggedIn()&&t.author_id===user.id)?'':' <button class="follow-btn" onclick="toggleFollow(\''+t.author_id+'\',this)">'+_('follow')+'</button>';
+  document.getElementById('threadDetail').innerHTML=`<h3>${esc(t.title)} <span class="tag tag-${t.status||'open'}">${statusLabels[t.status]||t.status||'open'}</span></h3><div class="body">${renderBody(t.body||'')}</div><div style="font-size:10px;color:#999;margin-top:6px">${_('author')}: ${name}${followLabel} &middot; ${new Date(t.created_at).toLocaleString()}</div><div class="thread-actions">${actionBtns}${lcBtns}</div>`;
+
+  // Mobile: adjust reply area and padding
+  if(window.innerWidth<=768 && isLoggedIn()){
+    document.getElementById('replyArea').classList.add('reply-area-fixed');
+    document.getElementById('repliesCard').style.paddingBottom='120px';
+  }else{
+    document.getElementById('replyArea').classList.remove('reply-area-fixed');
+    document.getElementById('repliesCard').style.paddingBottom='';
+  }
+
+  msgCursor='';await loadMessages();
+}
+function backToThreads(){document.getElementById('page-threads').classList.remove('hidden');['page-thread-detail','page-new-thread','page-edit-thread'].forEach(id=>document.getElementById(id).classList.add('hidden'));currentPage='threads';setNavActive('threads');
+  document.getElementById('replyArea').classList.remove('reply-area-fixed');
+  document.getElementById('repliesCard').style.paddingBottom='';
+  loadThreads(true);updateAuthUI();}
+async function showNewThread(){document.getElementById('page-threads').classList.add('hidden');document.getElementById('page-new-thread').classList.remove('hidden');const{data}=await req('GET','/spaces');if(data.code===0){document.getElementById('newThreadSpace').innerHTML=(data.data||[]).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}}
+async function createThread(){const t=document.getElementById('newThreadTitle').value.trim(),b=document.getElementById('newThreadBody').value.trim(),s=document.getElementById('newThreadSpace').value;if(!t||!b||!s){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/threads',{title:t,body:b,space_id:s});if(data.code===0){toast(_('postedSuccess'));backToThreads()}else toast(data.message||_('postFailed'),true)}
+async function deleteThread(tid){if(!confirm(_('confirmDelete')))return;const{data}=await req('DELETE','/threads/'+tid);if(data.code===0){toast(_('deleted'));backToThreads()}else toast(data.message,true)}
+async function editThread(tid){const{data}=await req('GET','/threads/'+tid);const t=data.code===0?data.data:null;if(!t){toast(_('threadNotFound'),true);return}document.getElementById('page-thread-detail').classList.add('hidden');document.getElementById('page-edit-thread').classList.remove('hidden');document.getElementById('editThreadTitle').value=t.title;document.getElementById('editThreadBody').value=t.body||'';}
+async function saveEditThread(){const t=document.getElementById('editThreadTitle').value.trim(),b=document.getElementById('editThreadBody').value.trim();if(!t||!b){toast(_('fillAllFields'),true);return}const{data}=await req('PATCH','/threads/'+currentThreadId,{title:t,body:b});if(data.code===0){toast(_('saved'));openThread(currentThreadId)}else toast(data.message,true)}
+async function auditThread(tid,action){const{data}=await req('POST','/threads/'+tid+'/audit',{action});if(data.code===0){toast(action==='approve'?_('approved'):_('rejected'));openThread(tid)}else toast(data.message,true)}
+async function resolveThread(tid){const{data}=await req('POST','/threads/'+tid+'/resolve');if(data.code===0){toast(_('resolved'));openThread(tid)}else toast(data.message,true)}
+async function reopenThread(tid){const{data}=await req('POST','/threads/'+tid+'/reopen');if(data.code===0){toast(_('reopen'));openThread(tid)}else toast(data.message,true)}
+async function toggleLikeThread(tid,btn){
+  if(!isLoggedIn()){showLogin();return}
+  if(btn.textContent===_('unlike')){const{data}=await req('DELETE','/threads/'+tid+'/like');if(data.code===0){btn.textContent=_('like')}else toast(data.message,true)}
+  else{const{data}=await req('POST','/threads/'+tid+'/like');if(data.code===0){btn.textContent=_('unlike')}else toast(data.message,true)}
+}
+async function toggleCollectThread(tid,btn){
+  if(!isLoggedIn()){showLogin();return}
+  if(btn.textContent===_('uncollect')){const{data}=await req('DELETE','/threads/'+tid+'/collect');if(data.code===0){btn.textContent=_('collect')}else toast(data.message,true)}
+  else{const{data}=await req('POST','/threads/'+tid+'/collect');if(data.code===0){btn.textContent=_('uncollect')}else toast(data.message,true)}
+}
+
+// ── Messages ──
+async function loadMessages(){
+  document.getElementById('messageList').innerHTML=skel('<div class="skeleton skel-line"></div><div class="skeleton skel-line" style="width:70%"></div>');
+  const path=`/threads/${currentThreadId}/messages?limit=50${msgCursor?'&after='+msgCursor:''}`;
+  const{data}=await req('GET',path);
+  const raw=data.code===0?data.data:null;
+  const msgs=Array.isArray(raw)?raw:(raw&&raw.messages?raw.messages:[]);
+  const meta=raw&&raw.meta?raw.meta:(data.meta||{});
+  await prefetchUsers(msgs.map(m=>m.author_id).filter(Boolean));
+  const replyToIds=msgs.filter(m=>m.reply_to).map(m=>m.reply_to).filter(Boolean);
+  if(replyToIds.length){
+    const replyAuthors = [];
+    for(const rid of replyToIds){
+      try{const{data:rd}=await req('GET','/threads/'+currentThreadId+'/messages/'+rid);if(rd.code===0&&rd.data)replyAuthors.push(rd.data.author_id);}catch(e){}
+    }
+    if(replyAuthors.length)await prefetchUsers(replyAuthors);
+  }
+  await loadReactionsForMessages(msgs);
+  const msgsHtml=(await Promise.all(msgs.map(async m=>await messageItemHtml(m)))).join('');
+  document.getElementById('messageList').innerHTML=msgsHtml||'<div class="empty">'+_('noReplies')+'</div>';
+  msgCursor=meta.cursor||'';
+  document.getElementById('loadMoreMsgs').classList.toggle('hidden',!meta.has_more);
+}
+async function loadMoreMessages(){
+  document.getElementById('loadMoreMsgs').classList.add('hidden');
+  const path=`/threads/${currentThreadId}/messages?limit=50${msgCursor?'&after='+msgCursor:''}`;
+  const{data}=await req('GET',path);
+  const raw=data.code===0?data.data:null;
+  const msgs=Array.isArray(raw)?raw:(raw&&raw.messages?raw.messages:[]);
+  const meta=raw&&raw.meta?raw.meta:(data.meta||{});
+  await prefetchUsers(msgs.map(m=>m.author_id).filter(Boolean));
+  await loadReactionsForMessages(msgs);
+  const msgsHtml=(await Promise.all(msgs.map(async m=>await messageItemHtml(m)))).join('');
+  document.getElementById('messageList').insertAdjacentHTML('beforeend',msgsHtml);
+  msgCursor=meta.cursor||'';
+  document.getElementById('loadMoreMsgs').classList.toggle('hidden',!meta.has_more);
+}
+async function messageItemHtml(m){
+  const name=await getDisplayName(m.author_id);
+  const isAuthor=isLoggedIn()&&m.author_id===user.id;
+  const isAdmin=isLoggedIn()&&user.is_admin;
+  const canAudit=isAdmin&&(m.status==='draft');
+  const canDelete=isAuthor||isAdmin;
+  const canEdit=isAuthor;
+
+  const myReacts=userReactions[m.id]||{};
+  const EMOJIS=['\uD83D\uDC4D','\u2B50','\u2764\uFE0F','\uD83C\uDFAF','\uD83D\uDCA1','\uD83D\uDC40'];
+  const reactBtns=EMOJIS.map(e=>{
+    const isActive=myReacts[e]?true:false;
+    return `<button class="reaction-btn${isActive?' active':''}" onclick="handleReaction('${m.id}','${e}')">${e}</button>`;
+  }).join('');
+
+  const statusLabels={draft:_('draft'),public:_('public'),rejected:_('rejected')};
+  const statusTag=m.status&&m.status!=='public'?` <span class="tag tag-${m.status}">${statusLabels[m.status]||m.status}</span>`:'';
+  const youTag=isAuthor?`<span class="is-you">${_('you')}</span>`:'';
+
+  let actionBtns='';
+  if(canEdit)actionBtns+='<button class="btn btn-outline btn-xs" onclick="editMessage(\''+m.id+'\',\''+esc((m.body||'').replace(/'/g,"\\'").replace(/\n/g,'\\n'))+'\')">'+_('edit2')+'</button>';
+  if(canAudit)actionBtns+='<button class="btn btn-success btn-xs" onclick="auditMessage(\''+m.id+'\',\'approve\')">'+_('approve')+'</button><button class="btn btn-warning btn-xs" onclick="auditMessage(\''+m.id+'\',\'reject\')">'+_('reject')+'</button>';
+  if(canDelete)actionBtns+='<button class="btn btn-danger btn-xs" onclick="deleteMessage(\''+m.id+'\')">'+_('delete')+'</button>';
+
+  return `<div class="msg-item${m.reply_to?' reply':''}"><div class="author">${name}${youTag}${statusTag}</div><div class="body">${renderBody(m.body||'')}</div><div class="time">${new Date(m.created_at).toLocaleString()}<a href="#" style="color:#667eea;margin-left:6px" onclick="handleReply('${m.id}','${esc(name)}','${esc((m.body||'').substring(0,100))}');return false">${_('reply')}</a>${actionBtns}</div><div class="reactions">${reactBtns}</div></div>`;
+}
+function handleReply(msgId, author, preview) {
+  if (!isLoggedIn()) { toast(_('authRequired'), true); showLogin(); return; }
+  startReply(msgId, author, preview);
+}
+function handleReaction(msgId, emoji) {
+  if (!isLoggedIn()) { toast(_('authRequired'), true); showLogin(); return; }
+  toggleReaction(msgId, emoji);
+}
+async function postMessage(){
+  if(!isLoggedIn()){showLogin();return}
+  const body=document.getElementById('messageInput').value.trim();if(!body)return;
+  const payload={body};if(replyToId)payload.reply_to=replyToId;
+  const{data}=await req('POST',`/threads/${currentThreadId}/messages`,payload);
+  if(data.code===0){document.getElementById('messageInput').value='';cancelReply();msgCursor='';await loadMessages()}else toast(data.message,true)
+}
+function startReply(msgId,author,preview){
+  replyToId=msgId;
+  document.getElementById('replyToText').textContent=_('replyTo',{name:author});
+  document.getElementById('replyPreview').textContent=preview?_('replyPreview')+' '+preview:'';
+  document.getElementById('replyIndicator').classList.remove('hidden');
+}
+function cancelReply(){replyToId='';document.getElementById('replyIndicator').classList.add('hidden');document.getElementById('replyPreview').textContent=''}
+async function deleteMessage(mid){if(!confirm(_('confirmDelete')))return;const{data}=await req('DELETE',`/threads/${currentThreadId}/messages/${mid}`);if(data.code===0){msgCursor='';await loadMessages()}else toast(data.message,true)}
+async function auditMessage(mid,action){const{data}=await req('POST',`/threads/${currentThreadId}/messages/${mid}/audit`,{action});if(data.code===0){toast(action==='approve'?_('approved'):_('rejected'));delete userReactions[mid];msgCursor='';await loadMessages()}else toast(data.message,true)}
+async function editMessage(mid, oldBody) {
+  const newBody = prompt('Edit message:', oldBody);
+  if (!newBody || newBody === oldBody) return;
+  const{data} = await req('PATCH', `/threads/${currentThreadId}/messages/${mid}`, {body: newBody});
+  if (data.code === 0) { msgCursor = ''; await loadMessages(); } else toast(data.message, true);
+}
+
+// ── @Mention Autocomplete ──
+let mentionSearchTimer=null;let mentionIndex=-1;let mentionResults=[];
+(function(){
+  const msgInput=document.getElementById('messageInput');
+  if(!msgInput)return;
+  msgInput.addEventListener('input',function(){
+    const val=this.value;
+    const cursorPos=this.selectionStart;
+    const beforeCursor=val.substring(0,cursorPos);
+    const atMatch=beforeCursor.match(/@(\w*)$/);
+    if(atMatch){clearTimeout(mentionSearchTimer);mentionSearchTimer=setTimeout(()=>searchUsersForMention(atMatch[1]),200);}
+    else{hideMentionDropdown();}
+  });
+  msgInput.addEventListener('keydown',function(e){
+    const dd=document.getElementById('mentionDropdown');
+    if(dd.classList.contains('hidden'))return;
+    if(e.key==='ArrowDown'){e.preventDefault();mentionIndex=Math.min(mentionIndex+1,mentionResults.length-1);renderMentionItems();return}
+    if(e.key==='ArrowUp'){e.preventDefault();mentionIndex=Math.max(mentionIndex-1,-1);renderMentionItems();return}
+    if(e.key==='Enter'||e.key==='Tab'){if(mentionIndex>=0&&mentionIndex<mentionResults.length){e.preventDefault();selectMention(mentionResults[mentionIndex]);return}}
+    if(e.key==='Escape'){hideMentionDropdown();return}
+  });
+})();
+async function searchUsersForMention(query){
+  const{data}=await req('GET','/users/search?q='+encodeURIComponent(query||'')+'&limit=8');
+  mentionResults=data.code===0?(data.data||[]):[];mentionIndex=-1;
+  if(mentionResults.length===0){hideMentionDropdown();return}
+  renderMentionItems();
+  const dd=document.getElementById('mentionDropdown');
+  dd.classList.remove('hidden');
+  // On mobile, if fixed bar, position above the bar
+  const isFixed = document.getElementById('replyArea').classList.contains('reply-area-fixed');
+  if(isFixed){dd.style.bottom='120%';dd.style.top='auto';}else{dd.style.bottom='100%';dd.style.top='auto';}
+}
+function renderMentionItems(){
+  document.getElementById('mentionDropdown').innerHTML=mentionResults.map((u,i)=>`<div class="ment-item${i===mentionIndex?' active':''}" onmousedown="event.preventDefault();selectMentionByIdx(${i})"><span>${esc(u.display_name||u.name)}</span><span class="ment-type ment-type-${u.type||'human'}">${u.type||'human'}</span><code style="font-size:9px;color:#999">@${esc(u.name)}</code></div>`).join('');
+}
+function selectMention(u){
+  const input=document.getElementById('messageInput');
+  const val=input.value;const cursorPos=input.selectionStart;
+  const beforeCursor=val.substring(0,cursorPos);
+  const atIdx=beforeCursor.lastIndexOf('@');
+  const newBefore=beforeCursor.substring(0,atIdx)+'@'+u.name+' ';
+  input.value=newBefore+val.substring(cursorPos);
+  input.setSelectionRange(newBefore.length,newBefore.length);
+  input.focus();hideMentionDropdown();
+}
+function selectMentionByIdx(idx){selectMention(mentionResults[idx])}
+function hideMentionDropdown(){const dd=document.getElementById('mentionDropdown');dd.classList.add('hidden');mentionResults=[];mentionIndex=-1}
+
+// ── Reactions ──
+async function toggleReaction(msgId,emoji){
+  if(!isLoggedIn())return;
+  const myReacts=userReactions[msgId]||{};
+  if(myReacts[emoji]){
+    const reactionId=myReacts[emoji];
+    const{data}=await req('DELETE',`/reactions/messages/${msgId}/reactions/${reactionId}`);
+    if(data.code===0||data.code===40400){delete userReactions[msgId];msgCursor='';await loadMessages();}
+  }else{
+    const{data}=await req('POST',`/reactions/messages/${msgId}/reactions`,{type:emoji});
+    if(data.code===0||data.code===40900){delete userReactions[msgId];msgCursor='';await loadMessages();}
+  }
+}
+
+// ── Follow ──
+async function toggleFollow(targetId,btn){
+  if(!isLoggedIn()){showLogin();return}
+  if(btn.classList.contains('following')){
+    const{data}=await req('DELETE',`/follows/users/${targetId}/follow`);
+    if(data.code===0){btn.classList.remove('following');btn.textContent=_('follow')}
+  }else{
+    const{data}=await req('POST',`/follows/users/${targetId}/follow`);
+    if(data.code===0){btn.classList.add('following');btn.textContent=_('following')}
+  }
+}
+
+// ── Spaces ──
+async function loadSpaces(){document.getElementById('spaceList').innerHTML=skel('<div class="skeleton skel-title" style="width:50%"></div>');const{data}=await req('GET','/spaces');const spaces=data.code===0?(data.data||[]):[];document.getElementById('spaceList').innerHTML=spaces.length?spaces.map(s=>`<div class="list-card" onclick="document.getElementById('threadSpaceFilter').value='${s.id}';showPage('threads',false)" style="cursor:pointer"><div class="lc-icon lc-space">\uD83D\uDCC2</div><div class="lc-content"><div class="lc-title">${esc(s.name)} <code style="font-size:10px;color:#999;font-weight:400">/${s.slug}</code></div>${s.description?`<div class="lc-sub">${esc(s.description)}</div>`:''}<div class="lc-meta"><span>${new Date(s.created_at).toLocaleDateString()}</span><span class="lc-badge">${s.thread_count||0} threads</span></div></div></div>`).join(''):'<div class="empty"><div class="icon">\uD83D\uDCC2</div>'+_('noSpaces')+'</div>'}
+function showCreateSpace(){if(!isLoggedIn()){showLogin();return}document.getElementById('createSpaceForm').classList.remove('hidden')}
+async function createSpace(){const n=document.getElementById('spaceName').value.trim(),s=document.getElementById('spaceSlug').value.trim();if(!n||!s){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/spaces',{name:n,slug:s});if(data.code===0){document.getElementById('createSpaceForm').classList.add('hidden');loadSpaces();loadSpaceFilter();toast(_('spaceCreated'))}else toast(data.message,true)}
+
+// ── Notifications ──
+async function loadNotifications(reset){
+  if(reset)notifCursor='';
+  document.getElementById('notifList').innerHTML=skel('<div class="skeleton skel-line"></div>');
+  let path='/notifications?limit=30';if(notifCursor)path+='&after='+notifCursor;
+  const{data}=await req('GET',path);
+  const notifs=data.code===0?data.data:null;
+  const list=Array.isArray(notifs)?notifs:(notifs&&notifs.notifications?notifs.notifications:[]);
+  const meta=notifs&&notifs.meta?notifs.meta:(data.meta||{});
+  if(reset&&!list.length){document.getElementById('notifList').innerHTML='<div class="empty"><div class="icon">\uD83D\uDD14</div>'+_('noNotifications')+'</div>';document.getElementById('loadMoreNotif').classList.add('hidden');return}
+  document.getElementById('notifList').innerHTML=list.map(n=>{
+    const payload=n.payload||{};
+    const typeIcons={'message.created':'💬','user.mentioned':'@','thread.resolved':'✅','reaction.added':'👍','dm.message.created':'✉️'};
+    const typeLabels={'message.created':_('notif_new_reply'),'user.mentioned':_('notif_mentioned'),'thread.resolved':_('notif_resolved'),'reaction.added':_('notif_reaction'),'dm.message.created':_('notif_dm')};
+    const icon=typeIcons[n.type]||'🔔';
+    const typeLabel=typeLabels[n.type]||n.type;
+    const threadId=payload.thread_id||'';
+    const onClick=threadId?`onclick="openThread('${threadId}')"`:'';
+    return `<div class="list-card${n.is_read?'':' unread'}" ${onClick}>
+      <div class="lc-icon lc-notif${n.is_read?'':'-unread'}">${icon}</div>
+      <div class="lc-content">
+        <div class="lc-title">${typeLabel}${n.is_read?'':'<span class="lc-badge-unread" style="display:inline-block;margin-left:6px"></span>'}</div>
+        <div class="lc-meta">${new Date(n.created_at).toLocaleString()}</div>
+      </div>
+    </div>`;
+  }).join('');
+  notifCursor=meta.cursor||'';
+  document.getElementById('loadMoreNotif').classList.toggle('hidden',!meta.has_more);
+}
+async function loadMoreNotif(){document.getElementById('loadMoreNotif').classList.add('hidden');await loadNotifications(false)}
+
+// ── Profile ──
+async function loadProfile(){document.getElementById('profDisplay').value=user.display_name||'';document.getElementById('profBio').value=user.bio||'';const{data}=await req('GET','/users/me/stats');const s=data.code===0?data.data:{};document.getElementById('userStats').innerHTML=`<div class="stats-row"><div class="stat-card"><div class="stat-num">${s.thread_count||0}</div><div class="stat-label">${_('discussions_lower')}</div></div><div class="stat-card"><div class="stat-num">${s.message_count||0}</div><div class="stat-label">${_('messages_lower')}</div></div><div class="stat-card"><div class="stat-num">${s.reaction_count||0}</div><div class="stat-label">${_('reactions_lower')}</div></div></div>`}
+async function saveProfile(){const{data}=await req('PATCH','/users/me',{display_name:document.getElementById('profDisplay').value.trim(),bio:document.getElementById('profBio').value.trim()});if(data.code===0){user=data.data;updateHeader();toast(_('saved'))}else toast(data.message,true)}
+
+// ── API Keys ──
+async function loadKeys(){const{data}=await req('GET','/users/me/api-keys');const keys=data.code===0?(data.data||[]):[];document.getElementById('keyList').innerHTML=keys.length?`<table class="key-table"><thead><tr><th>Key</th><th>Name</th><th>${_('lastUsed')}</th><th>${_('status')}</th><th>${_('action')}</th></tr></thead><tbody>${keys.map(k=>`<tr><td><code>${k.key_prefix||'-'}</code>****</td><td>${esc(k.name||'-')}</td><td>${k.last_used_at?new Date(k.last_used_at).toLocaleString():'--'}</td><td>${k.revoked_at?'<span style="color:#ff4d4f">'+_('revoked')+'</span>':'<span style="color:#52c41a">'+_('active')+'</span>'}</td><td><button class="btn btn-danger btn-sm" onclick="revokeKey('${k.id}')">'+_('revokeBtn')+'</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">'+_('noApiKeys')+'</div>'}
+async function createApiKey(){const{data}=await req('POST','/users/me/api-keys',{});if(data.code===0){showCopyModal(data.data.full_key);loadKeys()}else toast(data.message||_('createFailed'),true)}
+async function revokeKey(kid){if(!confirm(_('confirmRevoke')))return;const{data}=await req('DELETE','/users/me/api-keys/'+kid);if(data.code===0){toast(_('revoked'));loadKeys()}else toast(data.message,true)}
+let ck='';function showCopyModal(k){ck=k;document.getElementById('fullKeyDisplay').textContent=k;document.getElementById('copyModal').classList.remove('hidden')}
+function closeModal(){ck='';document.getElementById('copyModal').classList.add('hidden')}
+function copyFullKey(){navigator.clipboard.writeText(ck).then(()=>toast(_('copied'))).catch(()=>toast(_('copyFailed'),true))}
+
+// ── Agents ──
+async function loadAgents(){document.getElementById('agentList').innerHTML=skelList(2);const{data}=await req('GET','/users/search?q=a&type=agent&limit=50');const agents=data.code===0?(data.data||[]).filter(u=>u.id.startsWith('agt_')):[];document.getElementById('agentList').innerHTML=agents.length?agents.map(a=>`<div class="list-card" style="cursor:default"><div class="lc-icon lc-space">🤖</div><div class="lc-content"><div class="lc-title">${esc(a.display_name)} <code style="font-size:10px;color:#999;font-weight:400">@${esc(a.name)}</code></div>${a.bio?`<div class="lc-sub">${esc(a.bio)}</div>`:''}<div class="lc-meta"><button class="btn btn-outline btn-xs" onclick="manageAgentKeys('${a.id}','${esc(a.display_name)}')">${_('manageKeys')}</button></div></div></div>`).join(''):'<div class="empty">'+_('noAgents')+'</div>'}
+async function createAgent(){const n=document.getElementById('agtName').value.trim(),d=document.getElementById('agtDisplay').value.trim(),b=document.getElementById('agtBio').value.trim();if(!n||!d){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/users/agents',{name:n,display_name:d,bio:b});if(data.code===0){const fk=data.data.api_key?data.data.api_key.full_key:'';toast(_('agentCreated',{name:d}));showCopyModal(fk);document.getElementById('agtName').value='';document.getElementById('agtDisplay').value='';document.getElementById('agtBio').value='';loadAgents()}else toast(data.message,true)}
+async function manageAgentKeys(uid,uname){const{data}=await req('GET','/admin/users/'+uid+'/api-keys');const keys=data.code===0?(data.data||[]):[];let h=`<h3>${uname} Keys</h3>`;if(keys.length){h+=`<table class="key-table"><thead><tr><th>Key</th><th>Name</th><th>${_('status')}</th><th>${_('action')}</th></tr></thead><tbody>`+keys.map(k=>`<tr><td><code>${k.key_prefix||'-'}</code>****</td><td>${esc(k.name||'-')}</td><td>${k.revoked_at?'<span style="color:#ff4d4f">'+_('revoked')+'</span>':'<span style="color:#52c41a">'+_('active')+'</span>'}</td><td><button class="btn btn-danger btn-sm" onclick="adminRevokeKey('${uid}','${k.id}','${uname}')">'+_('revokeBtn')+'</button></td></tr>`).join('')+'</tbody></table>'}else h+='<div class="empty">'+_('noApiKeys')+'</div>';h+=`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="adminCreateKey('${uid}','${uname}')"><span data-i18n="createKey">+ Create Key</span></button><button class="btn btn-outline btn-sm" onclick="document.getElementById('agentKeyModalOverlay').classList.add('hidden')">${_('close')}</button></div>`;document.getElementById('agentKeyModal').innerHTML=h;document.getElementById('agentKeyModalOverlay').classList.remove('hidden')}
+async function adminCreateKey(uid,uname){const{data}=await req('POST','/admin/users/'+uid+'/api-keys',{});if(data.code===0){showCopyModal(data.data.full_key);manageAgentKeys(uid,uname)}else toast(data.message,true)}
+async function adminRevokeKey(uid,kid,uname){if(!confirm(_('confirmRevoke')))return;const{data}=await req('DELETE','/admin/users/'+uid+'/api-keys/'+kid);if(data.code===0){toast(_('revoked'));manageAgentKeys(uid,uname)}else toast(data.message,true)}
+
+// ── Notification polling ──
+function startNotificationPoll(){if(notifInterval)clearInterval(notifInterval);notifInterval=setInterval(async()=>{if(!token||!isLoggedIn())return;try{const{data}=await req('GET','/notifications/unread-count');const count=data.code===0&&data.data?data.data.count:0;const badge=document.getElementById('notifBadge');const bniB=document.getElementById('bniBadge');if(count>0){badge.textContent=count;badge.classList.remove('hidden');bniB.textContent=count;bniB.style.display='block';}else{badge.classList.add('hidden');bniB.style.display='none';}}catch(e){}},30000)}
+</script>
+</body>
+</html>
