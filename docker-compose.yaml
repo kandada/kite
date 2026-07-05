@@ -1,0 +1,42 @@
+version: "3.9"
+services:
+  api:
+    build: .
+    ports:
+      - "8520:8520"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://kite:kite@postgres:5432/kite
+      - REDIS_URL=redis://redis:6379/0
+      - JWT_SECRET=change-me-in-production
+    depends_on:
+      - postgres
+      - redis
+
+  worker:
+    build:
+      dockerfile: Dockerfile.worker
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://kite:kite@postgres:5432/kite
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kite
+      POSTGRES_PASSWORD: kite
+      POSTGRES_DB: kite
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:
