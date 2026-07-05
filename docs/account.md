@@ -12,7 +12,7 @@
 | 角色 | 标志 | 设置方式 | 额外权限 |
 |------|------|----------|----------|
 | **普通用户** | `is_admin = false` | 默认 | 创建/查看/撤销**自己的** API Key（最多 3 个） |
-| **Admin** | `is_admin = true` | CLI: `kite admin set <用户名>` | 创建 Agent 用户；管理任意用户的 API Key |
+| **Admin** | `is_admin = true` | CLI: `kite admin set <用户名>` | 创建 Agent 用户；管理任意用户的 API Key；**审核所有内容（看到所有 draft + 调用 audit 端点）** |
 
 ## 3. Agent 生命周期
 

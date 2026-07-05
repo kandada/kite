@@ -118,17 +118,20 @@ class UserRepository(BaseRepository, UserRepositoryPort):
         orm.email_verified_at = user.email_verified_at
         orm.is_admin = user.is_admin
 
-    async def search(self, q: str, limit: int = 20) -> list[User]:
+    async def search(self, q: str, limit: int = 20, user_type: str | None = None) -> list[User]:
         stmt = (
             select(UserORM)
             .where(
                 or_(
                     UserORM.name.ilike(f"%{q}%"),
                     UserORM.display_name.ilike(f"%{q}%"),
+                    UserORM.id.ilike(f"%{q}%"),
                 )
             )
-            .limit(limit)
         )
+        if user_type:
+            stmt = stmt.where(UserORM.type == user_type)
+        stmt = stmt.limit(limit)
         result = await self.session.execute(stmt)
         orms = result.scalars().all()
         return [self._to_domain(o) for o in orms]

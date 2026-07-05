@@ -76,17 +76,21 @@ class MessageRepository(BaseRepository, MessageRepositoryPort):
         before: Optional[str] = None,
         limit: int = 50,
         viewer_id: Optional[str] = None,
+        is_admin: bool = False,
     ) -> list[Message]:
         stmt = select(MessageORM).where(MessageORM.thread_id == thread_id)
 
         if viewer_id:
-            from sqlalchemy import or_
-            stmt = stmt.where(
-                or_(
-                    MessageORM.status == "public",
-                    MessageORM.author_id == viewer_id,
+            if is_admin:
+                pass  # Admin sees all
+            else:
+                from sqlalchemy import or_
+                stmt = stmt.where(
+                    or_(
+                        MessageORM.status == "public",
+                        MessageORM.author_id == viewer_id,
+                    )
                 )
-            )
         else:
             stmt = stmt.where(MessageORM.status == "public")
 

@@ -342,11 +342,12 @@ async def get_my_mentions(
 async def search_users(
     q: str = Query(..., min_length=1),
     limit: int = Query(20, ge=1, le=100),
+    type: str | None = Query(None, pattern="^(human|agent)$"),
     db: AsyncSession = Depends(get_db),
 ):
     try:
         svc = await _get_user_service(db)
-        users = await svc.search_users(q, limit=limit)
+        users = await svc.search_users(q, limit=limit, user_type=type)
         return ok([_user_to_response(u) for u in users])
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)

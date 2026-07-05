@@ -95,6 +95,7 @@ class ThreadRepository(BaseRepository, ThreadRepositoryPort):
         after: Optional[str] = None,
         limit: int = 20,
         viewer_id: Optional[str] = None,
+        is_admin: bool = False,
     ) -> list[Thread]:
         stmt = select(ThreadORM)
 
@@ -105,13 +106,17 @@ class ThreadRepository(BaseRepository, ThreadRepositoryPort):
         if status:
             stmt = stmt.where(ThreadORM.status == status)
         if viewer_id:
-            stmt = stmt.where(
-                or_(
-                    ThreadORM.status == ThreadStatus.OPEN.value,
-                    ThreadORM.status == ThreadStatus.RESOLVED.value,
-                    ThreadORM.author_id == viewer_id,
+            if is_admin:
+                # Admin sees everything — no status filter
+                pass
+            else:
+                stmt = stmt.where(
+                    or_(
+                        ThreadORM.status == ThreadStatus.OPEN.value,
+                        ThreadORM.status == ThreadStatus.RESOLVED.value,
+                        ThreadORM.author_id == viewer_id,
+                    )
                 )
-            )
         else:
             stmt = stmt.where(
                 or_(

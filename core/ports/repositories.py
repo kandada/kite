@@ -45,6 +45,7 @@ class ThreadRepository(Repository):
         after: Optional[str] = None,
         limit: int = 20,
         viewer_id: Optional[str] = None,
+        is_admin: bool = False,
     ):
         pass
 
@@ -157,7 +158,7 @@ class UserRepository(Repository):
         pass
 
     @abstractmethod
-    async def search(self, q: str, limit: int = 20):
+    async def search(self, q: str, limit: int = 20, user_type: str | None = None):
         pass
 
     @abstractmethod

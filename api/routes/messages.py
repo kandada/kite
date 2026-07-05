@@ -99,6 +99,7 @@ async def list_messages(
     try:
         current_user = getattr(request.state, "current_user", None)
         viewer_id = current_user["id"] if current_user else None
+        is_admin = current_user.get("is_admin", False) if current_user else False
         svc = await _get_message_service(db)
         messages = await svc.list_messages(
             thread_id=thread_id,
@@ -106,6 +107,7 @@ async def list_messages(
             before=before,
             limit=limit,
             viewer_id=viewer_id,
+            is_admin=is_admin,
         )
         message_responses = [_message_to_response(m) for m in messages]
         has_more = len(message_responses) >= limit
@@ -188,6 +190,8 @@ async def audit_message(
     user: dict = Depends(get_current_user),
 ):
     try:
+        if not user.get("is_admin", False):
+            return err(40300, "Only admins can audit content", "ForbiddenError")
         svc = await _get_message_service(db)
         message = await svc.audit_message(message_id, body.action)
         return ok(_message_to_response(message))

@@ -316,8 +316,8 @@ class UserService(BaseService):
         )
         return UserProfile(user=user, stats=stats)
 
-    async def search_users(self, q: str, limit: int = 20) -> list[User]:
-        return await self.user_repo.search(q, limit=limit)
+    async def search_users(self, q: str, limit: int = 20, user_type: str | None = None) -> list[User]:
+        return await self.user_repo.search(q, limit=limit, user_type=user_type)
 
     async def get_user_stats(self, user_id: str) -> dict:
         return await self.user_repo.get_stats(user_id)

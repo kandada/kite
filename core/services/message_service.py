@@ -123,9 +123,11 @@ class MessageService(BaseService):
         before: str | None = None,
         limit: int = 50,
         viewer_id: str | None = None,
+        is_admin: bool = False,
     ):
         return await self.message_repo.list_by_thread(
-            thread_id, after=after, before=before, limit=limit, viewer_id=viewer_id,
+            thread_id, after=after, before=before, limit=limit,
+            viewer_id=viewer_id, is_admin=is_admin,
         )
 
     async def audit_message(

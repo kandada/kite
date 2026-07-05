@@ -92,6 +92,7 @@ class ThreadService(BaseService):
         after: str | None = None,
         limit: int = 20,
         viewer_id: str | None = None,
+        is_admin: bool = False,
     ):
         return await self.thread_repo.list(
             space_id=space_id,
@@ -104,6 +105,7 @@ class ThreadService(BaseService):
             after=after,
             limit=limit,
             viewer_id=viewer_id,
+            is_admin=is_admin,
         )
 
     async def audit_thread(

@@ -104,6 +104,7 @@ async def list_threads(
     try:
         current_user = getattr(request.state, "current_user", None)
         viewer_id = current_user["id"] if current_user else None
+        is_admin = current_user.get("is_admin", False) if current_user else False
         svc = await _get_thread_service(db)
         threads = await svc.list_threads(
             space_id=space_id,
@@ -116,6 +117,7 @@ async def list_threads(
             after=after,
             limit=limit,
             viewer_id=viewer_id,
+            is_admin=is_admin,
         )
         thread_responses = [_thread_to_response(t) for t in threads]
         has_more = len(thread_responses) >= limit
@@ -289,6 +291,8 @@ async def audit_thread(
     user: dict = Depends(get_current_user),
 ):
     try:
+        if not user.get("is_admin", False):
+            return err(40300, "Only admins can audit content", "ForbiddenError")
         svc = await _get_thread_service(db)
         thread = await svc.audit_thread(thread_id, body.action)
         return ok(_thread_to_response(thread))
