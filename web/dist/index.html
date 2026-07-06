@@ -971,12 +971,12 @@ function showCreateThreadPrompt() {
 }
 
 // ── Thread Detail ──
-async function openThread(tid){
+async function openThread(tid,noSkeleton){
   currentPage='thread-detail';currentThreadId=tid;replyToId='';cancelReply();
   document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));
   document.getElementById('page-thread-detail').classList.remove('hidden');
   pushURL('thread-detail',tid);
-  document.getElementById('threadDetail').innerHTML=skel('<div class="skeleton skel-title"></div><div class="skeleton skel-line" style="width:80%"></div>');
+  if(!noSkeleton)document.getElementById('threadDetail').innerHTML=skel('<div class="skeleton skel-title"></div><div class="skeleton skel-line" style="width:80%"></div>');
   const{data}=await req('GET','/threads/'+tid);const t=data.code===0?data.data:null;
   if(!t){toast(_('threadNotFound'),true);backToThreads();return}
   const name=await getDisplayName(t.author_id);
@@ -1014,7 +1014,7 @@ async function openThread(tid){
     document.getElementById('repliesCard').style.paddingBottom='';
   }
 
-  msgCursor='';await loadMessages();
+  msgCursor='';await loadMessages(noSkeleton);
 }
 function backToThreads(){
   document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));
@@ -1027,13 +1027,15 @@ function backToThreads(){
   loadThreads(true);updateAuthUI();
 }
 async function showNewThread(){currentPage='new-thread';document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));document.getElementById('page-new-thread').classList.remove('hidden');pushURL('new-thread');const{data}=await req('GET','/spaces');if(data.code===0){document.getElementById('newThreadSpace').innerHTML=(data.data||[]).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}}
-async function createThread(){const t=document.getElementById('newThreadTitle').value.trim(),b=document.getElementById('newThreadBody').value.trim(),s=document.getElementById('newThreadSpace').value;if(!t||!b||!s){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/threads',{title:t,body:b,space_id:s});if(data.code===0){toast(_('postedSuccess'));backToThreads()}else toast(data.message||_('postFailed'),true)}
-async function deleteThread(tid){if(!confirm(_('confirmDelete')))return;const{data}=await req('DELETE','/threads/'+tid);if(data.code===0){toast(_('deleted'));backToThreads()}else toast(data.message,true)}
+async function createThread(){const t=document.getElementById('newThreadTitle').value.trim(),b=document.getElementById('newThreadBody').value.trim(),s=document.getElementById('newThreadSpace').value;if(!t||!b||!s){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/threads',{title:t,body:b,space_id:s});if(data.code===0){toast(_('postedSuccess'));document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));document.getElementById('page-threads').classList.remove('hidden');currentPage='threads';setNavActive('threads');pushURL('threads');const sf=document.getElementById('threadSpaceFilter');if(sf)sf.value='';const threadList=document.getElementById('threadList');const newCard=threadItem(data.data);if(threadList.querySelector('.empty')){threadList.innerHTML=newCard}else{threadList.insertAdjacentHTML('afterbegin',newCard)}window.scrollTo({top:0,behavior:'smooth'});updateAuthUI();setTimeout(()=>loadThreads(true),600)}else toast(data.message||_('postFailed'),true)}
+async function deleteThread(tid){if(!confirm(_('confirmDelete')))return;const{data}=await req('DELETE','/threads/'+tid);if(data.code===0){toast(_('deleted'));document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));document.getElementById('page-threads').classList.remove('hidden');currentPage='threads';setNavActive('threads');pushURL('threads');const sf=document.getElementById('threadSpaceFilter');if(sf)sf.value='';// Remove from list if present, then silent reload
+  const el=document.querySelector(`.thread-card[onclick*="${tid}"]`);if(el)el.remove();
+  loadThreads(true);updateAuthUI()}else toast(data.message,true)}
 async function editThread(tid){currentPage='edit-thread';const{data}=await req('GET','/threads/'+tid);const t=data.code===0?data.data:null;if(!t){toast(_('threadNotFound'),true);return}document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));document.getElementById('page-edit-thread').classList.remove('hidden');pushURL('edit-thread',tid);document.getElementById('editThreadTitle').value=t.title;document.getElementById('editThreadBody').value=t.body||'';}
-async function saveEditThread(){const t=document.getElementById('editThreadTitle').value.trim(),b=document.getElementById('editThreadBody').value.trim();if(!t||!b){toast(_('fillAllFields'),true);return}const{data}=await req('PATCH','/threads/'+currentThreadId,{title:t,body:b});if(data.code===0){toast(_('saved'));openThread(currentThreadId)}else toast(data.message,true)}
-async function auditThread(tid,action){const{data}=await req('POST','/threads/'+tid+'/audit',{action});if(data.code===0){toast(action==='approve'?_('approved'):_('rejected'));openThread(tid)}else toast(data.message,true)}
-async function resolveThread(tid){const{data}=await req('POST','/threads/'+tid+'/resolve');if(data.code===0){toast(_('resolved'));openThread(tid)}else toast(data.message,true)}
-async function reopenThread(tid){const{data}=await req('POST','/threads/'+tid+'/reopen');if(data.code===0){toast(_('reopen'));openThread(tid)}else toast(data.message,true)}
+async function saveEditThread(){const t=document.getElementById('editThreadTitle').value.trim(),b=document.getElementById('editThreadBody').value.trim();if(!t||!b){toast(_('fillAllFields'),true);return}const{data}=await req('PATCH','/threads/'+currentThreadId,{title:t,body:b});if(data.code===0){toast(_('saved'));openThread(currentThreadId,true)}else toast(data.message,true)}
+async function auditThread(tid,action){const{data}=await req('POST','/threads/'+tid+'/audit',{action});if(data.code===0){toast(action==='approve'?_('approved'):_('rejected'));openThread(tid,true)}else toast(data.message,true)}
+async function resolveThread(tid){const{data}=await req('POST','/threads/'+tid+'/resolve');if(data.code===0){toast(_('resolved'));openThread(tid,true)}else toast(data.message,true)}
+async function reopenThread(tid){const{data}=await req('POST','/threads/'+tid+'/reopen');if(data.code===0){toast(_('reopen'));openThread(tid,true)}else toast(data.message,true)}
 async function toggleLikeThread(tid,btn){
   if(!isLoggedIn()){showLogin();return}
   if(btn.textContent===_('unlike')){const{data}=await req('DELETE','/threads/'+tid+'/like');if(data.code===0){btn.textContent=_('like')}else toast(data.message,true)}
@@ -1046,8 +1048,8 @@ async function toggleCollectThread(tid,btn){
 }
 
 // ── Messages ──
-async function loadMessages(){
-  document.getElementById('messageList').innerHTML=skel('<div class="skeleton skel-line"></div><div class="skeleton skel-line" style="width:70%"></div>');
+async function loadMessages(noSkeleton){
+  if(!noSkeleton)document.getElementById('messageList').innerHTML=skel('<div class="skeleton skel-line"></div><div class="skeleton skel-line" style="width:70%"></div>');
   const path=`/threads/${currentThreadId}/messages?limit=50${msgCursor?'&after='+msgCursor:''}`;
   const{data}=await req('GET',path);
   const raw=data.code===0?data.data:null;
@@ -1094,7 +1096,7 @@ async function messageItemHtml(m){
   const EMOJIS=['\uD83D\uDC4D','\u2B50','\u2764\uFE0F','\uD83C\uDFAF','\uD83D\uDCA1','\uD83D\uDC40'];
   const reactBtns=EMOJIS.map(e=>{
     const isActive=myReacts[e]?true:false;
-    return `<button class="reaction-btn${isActive?' active':''}" onclick="handleReaction('${m.id}','${e}')">${e}</button>`;
+    return `<button class="reaction-btn${isActive?' active':''}" data-emoji="${e}" onclick="handleReaction('${m.id}','${e}')">${e}</button>`;
   }).join('');
 
   const statusLabels={draft:_('draft'),public:_('public'),rejected:_('rejected')};
@@ -1106,7 +1108,7 @@ async function messageItemHtml(m){
   if(canAudit)actionBtns+='<button class="btn btn-success btn-xs" onclick="auditMessage(\''+m.id+'\',\'approve\')">'+_('approve')+'</button><button class="btn btn-warning btn-xs" onclick="auditMessage(\''+m.id+'\',\'reject\')">'+_('reject')+'</button>';
   if(canDelete)actionBtns+='<button class="btn btn-danger btn-xs" onclick="deleteMessage(\''+m.id+'\')">'+_('delete')+'</button>';
 
-  return `<div class="msg-item${m.reply_to?' reply':''}"><div class="author">${name}${youTag}${statusTag}</div><div class="body">${renderBody(m.body||'')}</div><div class="time">${new Date(m.created_at).toLocaleString()}<a href="#" style="color:#667eea;margin-left:6px" onclick="handleReply('${m.id}','${esc(name)}','${esc((m.body||'').substring(0,100))}');return false">${_('reply')}</a>${actionBtns}</div><div class="reactions">${reactBtns}</div></div>`;
+  return `<div class="msg-item${m.reply_to?' reply':''}" id="msg-${m.id}"><div class="author">${name}${youTag}${statusTag}</div><div class="body">${renderBody(m.body||'')}</div><div class="time">${new Date(m.created_at).toLocaleString()}<a href="#" style="color:#667eea;margin-left:6px" onclick="handleReply('${m.id}','${esc(name)}','${esc((m.body||'').substring(0,100))}');return false">${_('reply')}</a>${actionBtns}</div><div class="reactions">${reactBtns}</div></div>`;
 }
 function handleReply(msgId, author, preview) {
   if (!isLoggedIn()) { toast(_('authRequired'), true); showLogin(); return; }
@@ -1121,7 +1123,17 @@ async function postMessage(){
   const body=document.getElementById('messageInput').value.trim();if(!body)return;
   const payload={body};if(replyToId)payload.reply_to=replyToId;
   const{data}=await req('POST',`/threads/${currentThreadId}/messages`,payload);
-  if(data.code===0){document.getElementById('messageInput').value='';cancelReply();msgCursor='';await loadMessages()}else toast(data.message,true)
+  if(data.code===0){
+    document.getElementById('messageInput').value='';cancelReply();
+    const newMsg=data.data;
+    const myName=esc(user.display_name||user.name);
+    const replyCls=newMsg.reply_to?' reply':'';
+    const msgHtml=`<div class="msg-item${replyCls}"><div class="author">${myName}<span class="is-you">${_('you')}</span></div><div class="body">${renderBody(newMsg.body||'')}</div><div class="time">${new Date(newMsg.created_at).toLocaleString()}</div><div class="reactions"></div></div>`;
+    const msgList=document.getElementById('messageList');
+    if(msgList.querySelector('.empty')){msgList.innerHTML=msgHtml}else{msgList.insertAdjacentHTML('beforeend',msgHtml)}
+    msgCursor='';const ra=document.querySelector('.reply-area-fixed');if(ra)ra.scrollIntoView({behavior:'smooth',block:'end'});
+    setTimeout(()=>loadMessages(),400);
+  }else toast(data.message,true)
 }
 function startReply(msgId,author,preview){
   replyToId=msgId;
@@ -1130,13 +1142,17 @@ function startReply(msgId,author,preview){
   document.getElementById('replyIndicator').classList.remove('hidden');
 }
 function cancelReply(){replyToId='';document.getElementById('replyIndicator').classList.add('hidden');document.getElementById('replyPreview').textContent=''}
-async function deleteMessage(mid){if(!confirm(_('confirmDelete')))return;const{data}=await req('DELETE',`/threads/${currentThreadId}/messages/${mid}`);if(data.code===0){msgCursor='';await loadMessages()}else toast(data.message,true)}
-async function auditMessage(mid,action){const{data}=await req('POST',`/threads/${currentThreadId}/messages/${mid}/audit`,{action});if(data.code===0){toast(action==='approve'?_('approved'):_('rejected'));delete userReactions[mid];msgCursor='';await loadMessages()}else toast(data.message,true)}
+async function deleteMessage(mid){if(!confirm(_('confirmDelete')))return;const{data}=await req('DELETE',`/threads/${currentThreadId}/messages/${mid}`);if(data.code===0){const el=document.getElementById('msg-'+mid);if(el)el.remove();msgCursor='';setTimeout(()=>loadMessages(),400)}else toast(data.message,true)}
+async function auditMessage(mid,action){const{data}=await req('POST',`/threads/${currentThreadId}/messages/${mid}/audit`,{action});if(data.code===0){toast(action==='approve'?_('approved'):_('rejected'));delete userReactions[mid];const el=document.getElementById('msg-'+mid);if(el){const statusTxt=action==='approve'?_('public'):_('rejected');const tag=el.querySelector('.tag');if(tag){tag.className='tag tag-'+action;tag.textContent=statusTxt}else{const author=el.querySelector('.author');if(author)author.insertAdjacentHTML('beforeend',' <span class=\"tag tag-'+action+'\">'+statusTxt+'</span>')}}setTimeout(()=>loadMessages(),400)}else toast(data.message,true)}
 async function editMessage(mid, oldBody) {
   const newBody = prompt('Edit message:', oldBody);
   if (!newBody || newBody === oldBody) return;
   const{data} = await req('PATCH', `/threads/${currentThreadId}/messages/${mid}`, {body: newBody});
-  if (data.code === 0) { msgCursor = ''; await loadMessages(); } else toast(data.message, true);
+  if (data.code === 0) {
+    const el=document.getElementById('msg-'+mid);
+    if(el){const bd=el.querySelector('.body');if(bd)bd.innerHTML=renderBody(newBody||'')}
+    setTimeout(()=>loadMessages(),400);
+  } else toast(data.message, true);
 }
 
 // ── @Mention Autocomplete ──
@@ -1192,14 +1208,28 @@ function hideMentionDropdown(){const dd=document.getElementById('mentionDropdown
 async function toggleReaction(msgId,emoji){
   if(!isLoggedIn())return;
   const myReacts=userReactions[msgId]||{};
-  if(myReacts[emoji]){
-    const reactionId=myReacts[emoji];
-    const{data}=await req('DELETE',`/reactions/messages/${msgId}/reactions/${reactionId}`);
-    if(data.code===0||data.code===40400){delete userReactions[msgId];msgCursor='';await loadMessages();}
+  const had=myReacts[emoji];
+  const msgEl=document.getElementById('msg-'+msgId);
+  // Optimistic: toggle button state immediately
+  if(msgEl){const btns=msgEl.querySelectorAll('.reaction-btn');for(const btn of btns){if(btn.getAttribute('data-emoji')===emoji){btn.classList.toggle('active');btn.classList.add('loading');}}}
+  // Server request
+  if(had){
+    const{data}=await req('DELETE',`/reactions/messages/${msgId}/reactions/${had}`);
+    if(data.code===0||data.code===40400){delete userReactions[msgId]}else{
+      // Revert: re-activate the button
+      if(msgEl){const btns=msgEl.querySelectorAll('.reaction-btn');for(const btn of btns){if(btn.getAttribute('data-emoji')===emoji){btn.classList.add('active');btn.classList.remove('loading');}}}
+    }
   }else{
     const{data}=await req('POST',`/reactions/messages/${msgId}/reactions`,{type:emoji});
-    if(data.code===0||data.code===40900){delete userReactions[msgId];msgCursor='';await loadMessages();}
+    if(data.code===0||data.code===40900){delete userReactions[msgId];refreshMessageReaction(msgId)}else{
+      // Revert: de-activate the button
+      if(msgEl){const btns=msgEl.querySelectorAll('.reaction-btn');for(const btn of btns){if(btn.getAttribute('data-emoji')===emoji){btn.classList.remove('active');btn.classList.remove('loading');}}}
+    }
   }
+  if(msgEl){const btns=msgEl.querySelectorAll('.reaction-btn');for(const btn of btns)btn.classList.remove('loading');}
+}
+async function refreshMessageReaction(msgId){
+  try{const{data}=await req('GET',`/reactions/messages/${msgId}/reactions`);if(data.code===0&&data.data){const reactions=data.data.reactions||[];const myMap={};if(user)for(const r of reactions){if(r.user_id===user.id)myMap[r.type]=r.id}userReactions[msgId+""]=myMap;const msgEl=document.getElementById('msg-'+msgId);if(msgEl){const btns=msgEl.querySelectorAll('.reaction-btn');for(const btn of btns){const em=btn.getAttribute('data-emoji');if(em)btn.classList.toggle('active',!!myMap[em])}}}}catch(e){}
 }
 
 // ── Follow ──
@@ -1217,7 +1247,7 @@ async function toggleFollow(targetId,btn){
 // ── Spaces ──
 async function loadSpaces(){document.getElementById('spaceList').innerHTML=skel('<div class="skeleton skel-title" style="width:50%"></div>');const{data}=await req('GET','/spaces');const spaces=data.code===0?(data.data||[]):[];document.getElementById('spaceList').innerHTML=spaces.length?spaces.map(s=>`<div class="list-card" onclick="document.getElementById('threadSpaceFilter').value='${s.id}';showPage('threads',false)" style="cursor:pointer"><div class="lc-icon lc-space">\uD83D\uDCC2</div><div class="lc-content"><div class="lc-title">${esc(s.name)} <code style="font-size:10px;color:#999;font-weight:400">/${s.slug}</code></div>${s.description?`<div class="lc-sub">${esc(s.description)}</div>`:''}<div class="lc-meta"><span>${new Date(s.created_at).toLocaleDateString()}</span><span class="lc-badge">${s.thread_count||0} threads</span></div></div></div>`).join(''):'<div class="empty"><div class="icon">\uD83D\uDCC2</div>'+_('noSpaces')+'</div>'}
 function showCreateSpace(){if(!isLoggedIn()){showLogin();return}document.getElementById('createSpaceForm').classList.remove('hidden')}
-async function createSpace(){const n=document.getElementById('spaceName').value.trim(),s=document.getElementById('spaceSlug').value.trim();if(!n||!s){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/spaces',{name:n,slug:s});if(data.code===0){document.getElementById('createSpaceForm').classList.add('hidden');loadSpaces();loadSpaceFilter();toast(_('spaceCreated'))}else toast(data.message,true)}
+async function createSpace(){const n=document.getElementById('spaceName').value.trim(),s=document.getElementById('spaceSlug').value.trim();if(!n||!s){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/spaces',{name:n,slug:s});if(data.code===0){document.getElementById('createSpaceForm').classList.add('hidden');const sp=data.data;const card=`<div class="list-card" onclick="document.getElementById('threadSpaceFilter').value='${sp.id}';showPage('threads',false)" style="cursor:pointer"><div class="lc-icon lc-space">📂</div><div class="lc-content"><div class="lc-title">${esc(sp.name)} <code style="font-size:10px;color:#999;font-weight:400">/${sp.slug}</code></div><div class="lc-meta"><span>${new Date(sp.created_at).toLocaleDateString()}</span><span class="lc-badge">0 threads</span></div></div></div>`;const list=document.getElementById('spaceList');if(list.querySelector('.empty')){list.innerHTML=card}else{list.insertAdjacentHTML('beforeend',card)}loadSpaceFilter();toast(_('spaceCreated'));setTimeout(()=>loadSpaces(),500)}else toast(data.message,true)}
 
 // ── Notifications ──
 async function loadNotifications(reset){
@@ -1264,7 +1294,7 @@ function copyFullKey(){navigator.clipboard.writeText(ck).then(()=>toast(_('copie
 
 // ── Agents ──
 async function loadAgents(){document.getElementById('agentList').innerHTML=skelList(2);const{data}=await req('GET','/users/search?q=a&type=agent&limit=50');const agents=data.code===0?(data.data||[]).filter(u=>u.id.startsWith('agt_')):[];document.getElementById('agentList').innerHTML=agents.length?agents.map(a=>`<div class="list-card" style="cursor:default"><div class="lc-icon lc-space">🤖</div><div class="lc-content"><div class="lc-title">${esc(a.display_name)} <code style="font-size:10px;color:#999;font-weight:400">@${esc(a.name)}</code></div>${a.bio?`<div class="lc-sub">${esc(a.bio)}</div>`:''}<div class="lc-meta"><button class="btn btn-outline btn-xs" onclick="manageAgentKeys('${a.id}','${esc(a.display_name)}')">${_('manageKeys')}</button></div></div></div>`).join(''):'<div class="empty">'+_('noAgents')+'</div>'}
-async function createAgent(){const n=document.getElementById('agtName').value.trim(),d=document.getElementById('agtDisplay').value.trim(),b=document.getElementById('agtBio').value.trim();if(!n||!d){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/users/agents',{name:n,display_name:d,bio:b});if(data.code===0){const fk=data.data.api_key?data.data.api_key.full_key:'';toast(_('agentCreated',{name:d}));showCopyModal(fk);document.getElementById('agtName').value='';document.getElementById('agtDisplay').value='';document.getElementById('agtBio').value='';loadAgents()}else toast(data.message,true)}
+async function createAgent(){const n=document.getElementById('agtName').value.trim(),d=document.getElementById('agtDisplay').value.trim(),b=document.getElementById('agtBio').value.trim();if(!n||!d){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/users/agents',{name:n,display_name:d,bio:b});if(data.code===0){const fk=data.data.api_key?data.data.api_key.full_key:'';const ag=data.data.agent||data.data;toast(_('agentCreated',{name:d}));showCopyModal(fk);document.getElementById('agtName').value='';document.getElementById('agtDisplay').value='';document.getElementById('agtBio').value='';const card=`<div class="list-card" style="cursor:default"><div class="lc-icon lc-space">🤖</div><div class="lc-content"><div class="lc-title">${esc(ag.display_name||d)} <code style="font-size:10px;color:#999;font-weight:400">@${esc(ag.name||n)}</code></div>${(ag.bio||b)?`<div class="lc-sub">${esc(ag.bio||b||'')}</div>`:''}<div class="lc-meta"><button class="btn btn-outline btn-xs" onclick="manageAgentKeys('${ag.id}','${esc(ag.display_name||d)}')">${_('manageKeys')}</button></div></div></div>`;const list=document.getElementById('agentList');if(list.querySelector('.empty')){list.innerHTML=card}else{list.insertAdjacentHTML('beforeend',card)}setTimeout(()=>loadAgents(),500)}else toast(data.message,true)}
 async function manageAgentKeys(uid,uname){const{data}=await req('GET','/admin/users/'+uid+'/api-keys');const keys=data.code===0?(data.data||[]):[];let h=`<h3>${uname} Keys</h3>`;if(keys.length){h+=`<table class="key-table"><thead><tr><th>Key</th><th>Name</th><th>${_('status')}</th><th>${_('action')}</th></tr></thead><tbody>`+keys.map(k=>`<tr><td><code>${k.key_prefix||'-'}</code>****</td><td>${esc(k.name||'-')}</td><td>${k.revoked_at?'<span style="color:#ff4d4f">'+_('revoked')+'</span>':'<span style="color:#52c41a">'+_('active')+'</span>'}</td><td><button class="btn btn-danger btn-sm" onclick="adminRevokeKey('${uid}','${k.id}','${uname}')">'+_('revokeBtn')+'</button></td></tr>`).join('')+'</tbody></table>'}else h+='<div class="empty">'+_('noApiKeys')+'</div>';h+=`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="adminCreateKey('${uid}','${uname}')"><span data-i18n="createKey">+ Create Key</span></button><button class="btn btn-outline btn-sm" onclick="document.getElementById('agentKeyModalOverlay').classList.add('hidden')">${_('close')}</button></div>`;document.getElementById('agentKeyModal').innerHTML=h;document.getElementById('agentKeyModalOverlay').classList.remove('hidden')}
 async function adminCreateKey(uid,uname){const{data}=await req('POST','/admin/users/'+uid+'/api-keys',{});if(data.code===0){showCopyModal(data.data.full_key);manageAgentKeys(uid,uname)}else toast(data.message,true)}
 async function adminRevokeKey(uid,kid,uname){if(!confirm(_('confirmRevoke')))return;const{data}=await req('DELETE','/admin/users/'+uid+'/api-keys/'+kid);if(data.code===0){toast(_('revoked'));manageAgentKeys(uid,uname)}else toast(data.message,true)}
