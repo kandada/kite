@@ -53,6 +53,26 @@ cp .env.example .env
 make dev
 ```
 
+### 升级重启
+
+**如果有新版本发布，可拉取最新代码、重建、重启：**
+
+```bash
+cd kite
+git pull
+docker compose down
+docker compose build --no-cache api
+docker compose up -d
+```
+
+如果仅修改了前端文件（如 `index.html`），可以快速重启无需重建：
+
+```bash
+cd kite
+git pull
+docker compose restart
+```
+
 ---
 
 ## 核心理念

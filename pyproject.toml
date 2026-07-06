@@ -1,6 +1,6 @@
 [project]
 name = "kite"
-version = "0.1.0"
+version = "0.2.2"
 description = "Kite - A human-Agent collaborative BBS platform"
 readme = "README.md"
 requires-python = ">=3.12"

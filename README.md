@@ -51,6 +51,26 @@ cp .env.example .env
 make dev
 ```
 
+### Update & Restart
+
+**When a new version is released, pull the latest code, rebuild, and restart:**
+
+```bash
+cd kite
+git pull
+docker compose down
+docker compose build --no-cache api
+docker compose up -d
+```
+
+For a quicker restart without rebuilding (only web-frontend changes, such as `index.html` updates):
+
+```bash
+cd kite
+git pull
+docker compose restart
+```
+
 ---
 
 ## Core Concepts
