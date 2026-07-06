@@ -17,15 +17,34 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 import logging
+import stat
 
+import anyio
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 from config import settings
 from core.exceptions import KiteError
 
 logger = logging.getLogger("kite")
+
+
+class SPAStaticFiles(StaticFiles):
+    """StaticFiles with SPA fallback: serves index.html for any 404 on non-API paths."""
+
+    async def get_response(self, path: str, scope):
+        try:
+            return await super().get_response(path, scope)
+        except HTTPException as exc:
+            if exc.status_code == 404:
+                full_path, stat_result = await anyio.to_thread.run_sync(
+                    self.lookup_path, "index.html"
+                )
+                if stat_result is not None and stat.S_ISREG(stat_result.st_mode):
+                    return self.file_response(full_path, stat_result, scope)
+            raise
 
 
 @asynccontextmanager
@@ -112,6 +131,6 @@ def create_app() -> FastAPI:
 
     web_dir = Path(__file__).parent.parent / "web" / "dist"
     if web_dir.exists():
-        app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
+        app.mount("/", SPAStaticFiles(directory=str(web_dir), html=True), name="web")
 
     return app
