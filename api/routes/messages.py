@@ -17,8 +17,17 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user, get_db
-from api.routes._utils import NullEventBus, err, ok
+from api.routes._utils import (
+    NullEventBus,
+    err,
+    ok,
+    reindex_message,
+    remove_message_from_index,
+    resolve_author_trusted,
+)
 from api.schemas.common import PaginationMeta, ResponseEnvelope
 from api.schemas.message import (
     AuditMessageRequest,
@@ -30,7 +39,6 @@ from api.schemas.message import (
     UpdateMessageRequest,
 )
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="", tags=["messages"])
 
@@ -40,7 +48,11 @@ def _message_to_response(message) -> MessageResponse:
         id=message.id,
         thread_id=message.thread_id,
         author_id=message.author_id,
-        author_type=message.author_type.value if hasattr(message.author_type, "value") else message.author_type,
+        author_type=(
+            message.author_type.value
+            if hasattr(message.author_type, "value")
+            else message.author_type
+        ),
         body=message.body,
         reply_to=message.reply_to,
         mentions=message.mentions,
@@ -75,13 +87,16 @@ async def post_message(
 ):
     try:
         svc = await _get_message_service(db)
+        trusted = await resolve_author_trusted(db, user)
         message = await svc.post_message(
             thread_id=thread_id,
             author_id=user["id"],
             author_type=user["type"],
             body=body.body,
             reply_to=body.reply_to,
+            author_trusted=trusted,
         )
+        await reindex_message(message)
         return ok(_message_to_response(message))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
@@ -144,7 +159,11 @@ async def update_message(
 ):
     try:
         svc = await _get_message_service(db)
-        message = await svc.update_message(message_id, user["id"], body.body)
+        trusted = await resolve_author_trusted(db, user)
+        message = await svc.update_message(
+            message_id, user["id"], body.body, author_trusted=trusted
+        )
+        await reindex_message(message)
         return ok(_message_to_response(message))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
@@ -160,6 +179,7 @@ async def delete_message(
     try:
         svc = await _get_message_service(db)
         await svc.delete_message(message_id, user["id"], is_admin=user.get("is_admin", False))
+        await remove_message_from_index(message_id)
         return ok({"deleted": True})
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
@@ -194,6 +214,7 @@ async def audit_message(
             return err(40300, "Only admins can audit content", "ForbiddenError")
         svc = await _get_message_service(db)
         message = await svc.audit_message(message_id, body.action)
+        await reindex_message(message)
         return ok(_message_to_response(message))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)

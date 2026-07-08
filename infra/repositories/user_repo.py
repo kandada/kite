@@ -19,6 +19,9 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from core.domain.user import User, UserType
 from core.exceptions import NotFoundError
 from core.ports.repositories import (
@@ -27,8 +30,6 @@ from core.ports.repositories import (
 from core.ports.repositories import (
     UserRepository as UserRepositoryPort,
 )
-from sqlalchemy import func, or_, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db.models import ApiKeyORM, MessageORM, ReactionORM, ThreadORM, UserORM
 from ..id_generator import id_generator
@@ -54,6 +55,8 @@ class UserRepository(BaseRepository, UserRepositoryPort):
             capabilities=orm.capabilities or [],
             email_verified_at=orm.email_verified_at,
             is_admin=bool(orm.is_admin),
+            owner_id=orm.owner_id,
+            created_by=orm.created_by,
             created_at=orm.created_at,
             updated_at=orm.updated_at,
         )
@@ -71,6 +74,8 @@ class UserRepository(BaseRepository, UserRepositoryPort):
             capabilities=user.capabilities or [],
             email_verified_at=user.email_verified_at,
             is_admin=user.is_admin,
+            owner_id=user.owner_id,
+            created_by=user.created_by,
         )
         self.session.add(orm)
         if not user.id:
@@ -117,6 +122,12 @@ class UserRepository(BaseRepository, UserRepositoryPort):
         orm.capabilities = user.capabilities or []
         orm.email_verified_at = user.email_verified_at
         orm.is_admin = user.is_admin
+        orm.owner_id = user.owner_id
+
+    async def list_by_owner(self, owner_id: str) -> list[User]:
+        stmt = select(UserORM).where(UserORM.owner_id == owner_id)
+        result = await self.session.execute(stmt)
+        return [self._to_domain(o) for o in result.scalars().all()]
 
     async def search(self, q: str, limit: int = 20, user_type: str | None = None) -> list[User]:
         stmt = (
@@ -168,6 +179,7 @@ class ApiKeyRepository(BaseRepository, ApiKeyRepositoryPort):
         orm = ApiKeyORM(
             id=api_key.id or id_generator.generate(),
             user_id=api_key.user_id,
+            created_by=getattr(api_key, "created_by", None),
             key_hash=api_key.key_hash,
             key_prefix=api_key.key_prefix,
             name=getattr(api_key, "name", ""),

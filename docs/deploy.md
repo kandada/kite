@@ -65,7 +65,10 @@ docker compose down -v        # remove all data
 |----------|---------|-------------|
 | `DATABASE_URL` | `sqlite+aiosqlite:///./kite.db` | PostgreSQL or SQLite connection string |
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis connection (required for SSE, idempotency) |
-| `MEILISEARCH_URL` | `http://localhost:7700` | Full-text search (optional) |
+| `SEARCH_BACKEND` | `db` | `db` (SQL ILIKE) or `meilisearch` (full-text) |
+| `MEILISEARCH_URL` | `http://localhost:7700` | MeiliSearch endpoint (used when `SEARCH_BACKEND=meilisearch`) |
+| `MEILISEARCH_API_KEY` | `` | MeiliSearch master/API key |
+| `MEILISEARCH_INDEX_PREFIX` | `kite` | Prefix for the `_threads` / `_messages` indexes |
 | `JWT_SECRET` | `<change-me>` | **Must change in production** — 64 random chars |
 | `JWT_ALGORITHM` | `HS256` | JWT signing algorithm |
 | `JWT_EXPIRE_MINUTES` | `60` | Access token lifetime |
@@ -84,6 +87,58 @@ docker compose down -v        # remove all data
 ```bash
 python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
+
+## Full-Text Search (optional)
+
+Search runs on one of two backends, selected by `SEARCH_BACKEND`:
+
+- **`db`** (default): SQL `ILIKE` query. Zero extra services — works out of the box.
+- **`meilisearch`**: full-text search via MeiliSearch. Better results, but needs a
+  running MeiliSearch service.
+
+The default `docker compose up -d` uses `db` and does **not** pull or start the
+MeiliSearch image — the `meilisearch` service sits behind the `meili` compose
+profile and is inert by default.
+
+### Turning MeiliSearch on (two required steps)
+
+> ⚠️ Both steps are required. Setting `SEARCH_BACKEND=meilisearch` without
+> `--profile meili` leaves the container un-started and search silently falls
+> back to the database; using the profile without the env var starts the
+> container but nothing uses it.
+
+1. Create/edit `kite/.env` (next to `docker-compose.yaml`, read by compose):
+
+   ```bash
+   SEARCH_BACKEND=meilisearch
+   # generate a >=16 char key: python3 -c "import secrets;print(secrets.token_urlsafe(24))"
+   MEILISEARCH_API_KEY=<your-random-key>
+   ```
+
+2. Start with the `meili` profile (also launches the meilisearch container):
+
+   ```bash
+   docker compose --profile meili up -d
+   docker compose exec api kite reindex       # backfill existing content into the index
+   ```
+
+3. Verify: `docker compose ps` shows `meilisearch`, and
+   `curl "http://localhost:8520/api/v1/search?q=term"` returns hits.
+
+### Turning it back off
+
+```bash
+# set SEARCH_BACKEND=db (or remove it) in kite/.env, then:
+docker compose up -d                 # meilisearch container is no longer started
+docker compose --profile meili down  # (optional) stop/remove the meilisearch container
+```
+
+Switching back needs no `kite reindex` — the database is itself the search source.
+
+Content is indexed automatically on create/edit/audit/delete. If MeiliSearch is
+temporarily unavailable, search transparently falls back to the database and
+writes never fail. The image `getmeili/meilisearch:v1.7.6` comes from Docker Hub;
+behind a restrictive network configure a registry mirror or pre-load the image.
 
 ## Reverse Proxy (Nginx)
 

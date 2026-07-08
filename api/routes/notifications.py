@@ -19,6 +19,9 @@ import json
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+from sse_starlette.sse import EventSourceResponse
+
 from api.deps import get_current_user, get_db
 from api.routes._utils import err, ok
 from api.schemas.common import PaginationMeta, ResponseEnvelope
@@ -27,8 +30,6 @@ from api.schemas.notification import (
     NotificationResponse,
 )
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
-from sse_starlette.sse import EventSourceResponse
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -127,9 +128,15 @@ async def event_stream(
                         if message and message.get("data"):
                             yield {"event": "message", "data": message["data"]}
                         else:
-                            yield {"event": "message", "data": json.dumps({"type": "ping", "payload": {}})}
+                            yield {
+                                "event": "message",
+                                "data": json.dumps({"type": "ping", "payload": {}}),
+                            }
                     except asyncio.TimeoutError:
-                        yield {"event": "message", "data": json.dumps({"type": "ping", "payload": {}})}
+                        yield {
+                            "event": "message",
+                            "data": json.dumps({"type": "ping", "payload": {}}),
+                        }
             finally:
                 await pubsub.unsubscribe(channel)
         except Exception:

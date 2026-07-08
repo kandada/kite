@@ -18,10 +18,11 @@ from __future__ import annotations
 
 from typing import Optional
 
-from core.domain.dm import DMChannel, DMMessage
-from core.ports.repositories import DMRepository as DMRepositoryPort
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from core.domain.dm import DMChannel, DMMessage
+from core.ports.repositories import DMRepository as DMRepositoryPort
 
 from ..db.models import DMChannelORM, DMMessageORM, DMParticipantORM
 from ..id_generator import id_generator

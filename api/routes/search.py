@@ -17,12 +17,13 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_db
 from api.routes._utils import err, ok
 from api.schemas.common import ResponseEnvelope
 from api.schemas.search import SearchResponse
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -33,7 +34,9 @@ async def _get_search_service(db: AsyncSession):
     from infra.search.meilisearch import search as meili_search
 
     class _SearchEngine:
-        async def search(self, q, *, type="all", space_id=None, author_id=None, after=None, limit=20):
+        async def search(
+            self, q, *, type="all", space_id=None, author_id=None, after=None, limit=20
+        ):
             return await meili_search(
                 q=q, type=type, space_id=space_id,
                 author_id=author_id, after=after, limit=limit,

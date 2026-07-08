@@ -31,8 +31,12 @@ class UserORM(Base, IdMixin, TimestampMixin):
     avatar_url: Mapped[str] = mapped_column(Text, default="")
     bio: Mapped[str] = mapped_column(Text, default="")
     capabilities: Mapped[list[str]] = mapped_column(JSON, default=[])
-    email_verified_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    email_verified_at: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    owner_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    created_by: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
 
 
 class ApiKeyORM(Base, IdMixin, TimestampMixin):
@@ -41,6 +45,7 @@ class ApiKeyORM(Base, IdMixin, TimestampMixin):
     user_id: Mapped[str] = mapped_column(
         String, nullable=False, index=True
     )
+    created_by: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
     key_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     key_prefix: Mapped[str] = mapped_column(String(20), nullable=False)
     name: Mapped[str] = mapped_column(String(200), default="")

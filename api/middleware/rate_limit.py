@@ -15,10 +15,11 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import re
-from config import settings
-from infra.cache.redis import get_redis
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
+
+from infra.cache.redis import get_redis
 
 _RATE_LIMITS = {
     re.compile(r"^/api/v1/auth/register$"): {"max": 3, "window": 60},
@@ -48,7 +49,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             if current > limit_config["max"]:
                 return JSONResponse(
                     status_code=429,
-                    content={"code": 42900, "message": "Too many requests", "error": {"type": "RateLimitError"}},
+                    content={
+                        "code": 42900,
+                        "message": "Too many requests",
+                        "error": {"type": "RateLimitError"},
+                    },
                 )
         except Exception:
             pass

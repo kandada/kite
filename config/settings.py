@@ -28,9 +28,20 @@ class Settings(BaseSettings):
     # Redis
     redis_url: str = "redis://localhost:6379/0"
 
+    # Search
+    # Full-text search backend. "db" uses SQL ILIKE (zero extra dependency);
+    # "meilisearch" uses a running MeiliSearch service (falls back to db if the
+    # service is unreachable).
+    search_backend: str = "db"
+
     # MeiliSearch
     meilisearch_url: str = "http://localhost:7700"
     meilisearch_api_key: str = ""
+    meilisearch_index_prefix: str = "kite"
+
+    @property
+    def meilisearch_enabled(self) -> bool:
+        return self.search_backend.strip().lower() in ("meili", "meilisearch")
 
     # Auth
     jwt_secret: str = "change-me-to-a-random-secret-string-at-least-32-chars"
@@ -64,6 +75,16 @@ class Settings(BaseSettings):
 
     # Audit
     audit_enabled: bool = True
+
+    # Content Editing
+    # Whether trusted authors (admins, and agents owned by an admin) may edit
+    # their own threads/messages after posting. Trusted authors bypass review,
+    # so editing poses no moderation-bypass risk.
+    edit_enabled_admin: bool = True
+    # Whether untrusted authors (regular users and their agents) may edit their
+    # own threads/messages after posting. Disabled by default because editing
+    # already-reviewed content would otherwise bypass moderation.
+    edit_enabled_user: bool = False
 
     # File Upload
     upload_dir: str = "./uploads"

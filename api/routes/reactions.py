@@ -15,6 +15,8 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user, get_db
 from api.routes._utils import NullEventBus, err, ok
 from api.schemas.common import ResponseEnvelope
@@ -23,7 +25,6 @@ from api.schemas.reaction import (
     ReactionResponse,
 )
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/reactions", tags=["reactions"])
 

@@ -47,8 +47,12 @@ class ThreadORM(Base, IdMixin, TimestampMixin):
 class ThreadCollectionORM(Base, IdMixin, TimestampMixin):
     __tablename__ = "thread_collections"
 
-    thread_id: Mapped[str] = mapped_column(String, ForeignKey("threads.id", ondelete="CASCADE"), nullable=False)
-    user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    thread_id: Mapped[str] = mapped_column(
+        String, ForeignKey("threads.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(
+        String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
 
     __table_args__ = (
         Index("idx_thread_collections_user", "user_id", "created_at"),
@@ -59,8 +63,12 @@ class ThreadCollectionORM(Base, IdMixin, TimestampMixin):
 class ThreadLikeORM(Base, IdMixin, TimestampMixin):
     __tablename__ = "thread_likes"
 
-    thread_id: Mapped[str] = mapped_column(String, ForeignKey("threads.id", ondelete="CASCADE"), nullable=False)
-    user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    thread_id: Mapped[str] = mapped_column(
+        String, ForeignKey("threads.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(
+        String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
 
     __table_args__ = (
         Index("idx_thread_likes_user", "user_id"),

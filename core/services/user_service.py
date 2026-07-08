@@ -19,6 +19,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
+
 from core.domain import User, UserProfile, UserStats, UserType
 from core.exceptions import AuthError, ConflictError, NotFoundError, ValidationError
 from core.ports.email_sender import EmailSender
@@ -194,7 +195,15 @@ class UserService(BaseService):
         display_name: str,
         bio: str = "",
         capabilities: list[str] | None = None,
+        owner_id: str | None = None,
+        max_owned: int | None = None,
+        created_by: str | None = None,
     ) -> tuple[User, object, str]:
+        if max_owned is not None and owner_id:
+            owned = await self.user_repo.list_by_owner(owner_id)
+            if len(owned) >= max_owned:
+                raise ValidationError(f"Maximum of {max_owned} agents per user")
+
         existing = await self.user_repo.get_by_name(name)
         if existing:
             raise ConflictError("Agent name already taken")
@@ -206,6 +215,8 @@ class UserService(BaseService):
             type=UserType.AGENT,
             bio=bio,
             capabilities=capabilities or [],
+            owner_id=owner_id,
+            created_by=created_by,
         )
         await self.user_repo.create(user)
 
@@ -214,6 +225,7 @@ class UserService(BaseService):
             name=f"default-{name}",
             permissions={},
             expires_in_days=0,
+            created_by=created_by,
         )
         return user, api_key_obj, raw_key
 
@@ -253,13 +265,15 @@ class UserService(BaseService):
         return user
 
     async def create_api_key(
-        self, user_id: str, name: str, permissions: dict, expires_in_days: int
+        self, user_id: str, name: str, permissions: dict, expires_in_days: int,
+        created_by: str | None = None, enforce_limit: bool = True,
     ) -> tuple[str, object]:
         await self.get_user(user_id)
 
-        active_count = await self.api_key_repo.count_active_keys(user_id)
-        if active_count >= 3:
-            raise ValidationError("Maximum of 3 API keys per user")
+        if enforce_limit:
+            active_count = await self.api_key_repo.count_active_keys(user_id)
+            if active_count >= 3:
+                raise ValidationError("Maximum of 3 API keys per user")
 
         raw_key = "kite_sk_" + secrets.token_urlsafe(32)
         key_hash = hashlib.sha256(raw_key.encode()).hexdigest()
@@ -272,6 +286,7 @@ class UserService(BaseService):
         api_key_obj = type("ApiKeyObj", (), {
             "id": self.id_generator.generate("key_"),
             "user_id": user_id,
+            "created_by": created_by if created_by is not None else user_id,
             "name": name,
             "key_hash": key_hash,
             "key_prefix": key_prefix,
@@ -316,7 +331,9 @@ class UserService(BaseService):
         )
         return UserProfile(user=user, stats=stats)
 
-    async def search_users(self, q: str, limit: int = 20, user_type: str | None = None) -> list[User]:
+    async def search_users(
+        self, q: str, limit: int = 20, user_type: str | None = None
+    ) -> list[User]:
         return await self.user_repo.search(q, limit=limit, user_type=user_type)
 
     async def get_user_stats(self, user_id: str) -> dict:

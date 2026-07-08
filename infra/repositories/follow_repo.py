@@ -18,10 +18,11 @@ from __future__ import annotations
 
 from typing import Optional
 
-from core.exceptions import ConflictError
-from core.ports.repositories import FollowRepository as FollowRepositoryPort
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from core.exceptions import ConflictError
+from core.ports.repositories import FollowRepository as FollowRepositoryPort
 
 from ..db.models import FollowORM
 from .base import BaseRepository

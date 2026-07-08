@@ -17,6 +17,8 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user, get_db
 from api.routes._utils import NullEventBus, err, ok
 from api.schemas.common import PaginationMeta, ResponseEnvelope
@@ -27,7 +29,6 @@ from api.schemas.dm import (
     DMSendRequest,
 )
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/dms", tags=["dms"])
 

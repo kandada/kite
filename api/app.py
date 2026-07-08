@@ -14,10 +14,10 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-from contextlib import asynccontextmanager
-from pathlib import Path
 import logging
 import stat
+from contextlib import asynccontextmanager
+from pathlib import Path
 
 import anyio
 from fastapi import FastAPI, Request
@@ -25,6 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
+
 from config import settings
 from core.exceptions import KiteError
 
@@ -66,7 +67,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
-        version="0.2.2",
+        version="0.2.3",
         lifespan=lifespan,
     )
 
@@ -87,7 +88,6 @@ def create_app() -> FastAPI:
         )
 
     from .middleware.auth import AuthMiddleware, IdempotencyMiddleware
-    from .middleware.logging_ import LoggingMiddleware
     from .middleware.rate_limit import RateLimitMiddleware
 
     app.add_middleware(RateLimitMiddleware)

@@ -17,7 +17,6 @@
 import argparse
 import asyncio
 import sys
-from pathlib import Path
 
 
 def cmd_init(args):
@@ -31,13 +30,13 @@ def cmd_init(args):
 
         async def _create_admin():
             from config import settings
-            from infra.db.base import Base
-            from infra.db.engine import create_async_engine, async_sessionmaker, AsyncSession
+            from core.services.user_service import UserService
             from infra.db import models  # noqa: F401 — register all ORM models
+            from infra.db.base import Base
+            from infra.db.engine import AsyncSession, async_sessionmaker, create_async_engine
+            from infra.id_generator import id_generator
             from infra.repositories.follow_repo import FollowRepository
             from infra.repositories.user_repo import UserRepository
-            from core.services.user_service import UserService
-            from infra.id_generator import id_generator
 
             engine = create_async_engine(settings.database_url)
 
@@ -62,7 +61,7 @@ def cmd_init(args):
                 )
                 await db.commit()
                 print(f"Admin user '{user.name}' created.")
-                print(f"You can now log in at POST /api/v1/auth/login")
+                print("You can now log in at POST /api/v1/auth/login")
 
             await engine.dispose()
 
@@ -70,7 +69,10 @@ def cmd_init(args):
         loop.close()
     else:
         print("Kite initialized.")
-        print("To bootstrap an admin user: kite init --admin-name <name> --admin-email <email> --admin-password <password>")
+        print(
+            "To bootstrap an admin user: kite init --admin-name <name> "
+            "--admin-email <email> --admin-password <password>"
+        )
 
 
 def cmd_migrate(args):
@@ -80,6 +82,77 @@ def cmd_migrate(args):
     alembic_cfg = Config("alembic.ini")
     command.upgrade(alembic_cfg, "head")
     print("Migrations complete")
+
+
+async def reindex_all(db) -> tuple[int, int]:
+    """(Re)index every visible thread/message reachable from ``db``.
+
+    Returns ``(thread_count, message_count)``. Shared by the ``reindex`` CLI
+    command and the test-suite.
+    """
+    from sqlalchemy import select
+
+    from infra.db.models import MessageORM, ThreadORM
+    from infra.search import index_message, index_thread
+
+    thread_count = 0
+    message_count = 0
+
+    threads = (await db.execute(select(ThreadORM))).scalars().all()
+    for t in threads:
+        status = t.status.value if hasattr(t.status, "value") else t.status
+        if status not in ("open", "resolved"):
+            continue
+        await index_thread(
+            t.id, t.title, t.body, t.space_id,
+            author_id=t.author_id, status=status, created_at=t.created_at,
+        )
+        thread_count += 1
+
+    messages = (await db.execute(select(MessageORM))).scalars().all()
+    for m in messages:
+        status = m.status.value if hasattr(m.status, "value") else m.status
+        if status != "public":
+            continue
+        await index_message(
+            m.id, m.thread_id, m.body,
+            author_id=m.author_id, status=status, created_at=m.created_at,
+        )
+        message_count += 1
+
+    return thread_count, message_count
+
+
+def cmd_reindex(args):
+    """Bulk (re)index all visible threads/messages into the search backend.
+
+    Useful after enabling MeiliSearch on an existing database so that previously
+    created content becomes searchable.
+    """
+    from config import settings
+
+    if not settings.meilisearch_enabled:
+        print(
+            "SEARCH_BACKEND is not 'meilisearch' — nothing to reindex. "
+            "The 'db' backend searches SQL directly and needs no index."
+        )
+        return
+
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+
+    async def _run():
+        from infra.db.engine import AsyncSession, async_sessionmaker, create_async_engine
+
+        engine = create_async_engine(settings.database_url)
+        factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+        async with factory() as db:
+            thread_count, message_count = await reindex_all(db)
+        await engine.dispose()
+        print(f"Reindexed {thread_count} threads and {message_count} messages")
+
+    loop.run_until_complete(_run())
+    loop.close()
 
 
 def cmd_admin_set(args):
@@ -92,13 +165,13 @@ def cmd_admin_set(args):
 
     async def _run():
         from config import settings
-        from infra.db.base import Base
-        from infra.db.engine import create_async_engine, async_sessionmaker, AsyncSession
+        from core.services.user_service import UserService
         from infra.db import models  # noqa: F401 — register all ORM models
+        from infra.db.base import Base
+        from infra.db.engine import AsyncSession, async_sessionmaker, create_async_engine
+        from infra.id_generator import id_generator
         from infra.repositories.follow_repo import FollowRepository
         from infra.repositories.user_repo import ApiKeyRepository, UserRepository
-        from core.services.user_service import UserService
-        from infra.id_generator import id_generator
 
         engine = create_async_engine(settings.database_url)
 
@@ -138,6 +211,11 @@ def main():
 
     migrate_parser = subparsers.add_parser("migrate", help="Run database migrations")
     migrate_parser.set_defaults(func=cmd_migrate)
+
+    reindex_parser = subparsers.add_parser(
+        "reindex", help="Bulk (re)index all content into the search backend"
+    )
+    reindex_parser.set_defaults(func=cmd_reindex)
 
     admin_parser = subparsers.add_parser("admin", help="Admin operations")
     admin_sub = admin_parser.add_subparsers(dest="admin_command")

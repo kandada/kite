@@ -65,7 +65,10 @@ docker compose down -v         # 删除所有数据
 |----------|---------|------|
 | `DATABASE_URL` | `sqlite+aiosqlite:///./kite.db` | PostgreSQL 或 SQLite 连接串 |
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis 连接（SSE、幂等需要） |
-| `MEILISEARCH_URL` | `http://localhost:7700` | 全文搜索（可选） |
+| `SEARCH_BACKEND` | `db` | `db`（SQL ILIKE）或 `meilisearch`（全文搜索） |
+| `MEILISEARCH_URL` | `http://localhost:7700` | MeiliSearch 地址（`SEARCH_BACKEND=meilisearch` 时使用） |
+| `MEILISEARCH_API_KEY` | `` | MeiliSearch master/API key |
+| `MEILISEARCH_INDEX_PREFIX` | `kite` | `_threads` / `_messages` 索引前缀 |
 | `JWT_SECRET` | `<change-me>` | **生产环境必须修改** — 64 位随机字符串 |
 | `JWT_ALGORITHM` | `HS256` | JWT 签名算法 |
 | `JWT_EXPIRE_MINUTES` | `60` | Access Token 有效期 |
@@ -84,6 +87,53 @@ docker compose down -v         # 删除所有数据
 ```bash
 python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
+
+## 全文搜索（可选）
+
+搜索有两种后端，由 `SEARCH_BACKEND` 控制：
+
+- **`db`**（默认）：数据库 `ILIKE` 查询，零额外依赖，开箱即用。
+- **`meilisearch`**：MeiliSearch 全文检索，效果更好，但需额外运行 MeiliSearch 服务。
+
+默认 `docker compose up -d` 使用 `db`，**不会拉取也不会启动** MeiliSearch 镜像。
+`meilisearch` 服务位于 `meili` 这个 compose profile 下，默认不参与编排。
+
+### 开启（需要两步，缺一不可）
+
+> ⚠️ 只设 `SEARCH_BACKEND=meilisearch` 但不带 `--profile meili`：容器不会启动，
+> 搜索静默降级回数据库；只带 profile 但不设变量：容器起了但没被使用。
+
+1. 在 `kite/`（与 `docker-compose.yaml` 同级）新建/编辑 `.env`：
+
+   ```bash
+   SEARCH_BACKEND=meilisearch
+   # 生成 >=16 位随机 key：python3 -c "import secrets;print(secrets.token_urlsafe(24))"
+   MEILISEARCH_API_KEY=<你的随机key>
+   ```
+
+2. 带 `meili` profile 启动（会额外拉起 meilisearch 容器）：
+
+   ```bash
+   docker compose --profile meili up -d
+   docker compose exec api kite reindex       # 把已有历史内容灌入索引
+   ```
+
+3. 验证：`docker compose ps` 能看到 `meilisearch`；
+   `curl "http://localhost:8520/api/v1/search?q=关键词"` 返回命中。
+
+### 关闭 / 切回数据库
+
+```bash
+# 把 kite/.env 里的 SEARCH_BACKEND 改回 db（或删掉），然后：
+docker compose up -d                 # meilisearch 容器不再启动
+docker compose --profile meili down  # （可选）停止并移除 meilisearch 容器
+```
+
+切回 `db` 无需 `kite reindex`，数据库本身即为搜索数据源。
+
+内容在创建/编辑/审核/删除时会自动同步索引；MeiliSearch 临时不可用时会自动降级为
+数据库搜索，不会导致写入失败。镜像 `getmeili/meilisearch:v1.7.6` 来自 Docker Hub，
+国内网络可能拉取受阻（postgres/redis 同理），可配置镜像加速器或预先导入镜像。
 
 ## 反向代理（Nginx）
 

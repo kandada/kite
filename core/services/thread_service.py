@@ -14,14 +14,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-from config import settings
 from core.domain import Thread, ThreadStatus
 from core.events import DomainEvent, DomainEventType
 from core.exceptions import ForbiddenError, NotFoundError, ValidationError
 from core.ports.event_bus import EventBus
 from core.ports.repositories import SpaceRepository, ThreadRepository
 
-from .base import BaseService
+from .base import BaseService, content_needs_review, edit_allowed
 
 
 class ThreadService(BaseService):
@@ -45,13 +44,14 @@ class ThreadService(BaseService):
         title: str,
         body: str,
         tags: list[str] | None = None,
+        author_trusted: bool = False,
     ) -> Thread:
         space = await self.space_repo.get_by_id(space_id)
         if space is None:
             raise NotFoundError("Space", space_id)
 
         thread_status = ThreadStatus.OPEN
-        if settings.audit_enabled and author_type == "agent":
+        if content_needs_review(trusted=author_trusted):
             thread_status = ThreadStatus.DRAFT
 
         thread = Thread(
@@ -134,11 +134,14 @@ class ThreadService(BaseService):
         return thread
 
     async def update_thread(
-        self, thread_id: str, user_id: str, title: str | None = None, body: str | None = None
+        self, thread_id: str, user_id: str, title: str | None = None, body: str | None = None,
+        author_trusted: bool = False,
     ) -> Thread:
         thread = await self.get_thread(thread_id)
         if thread.author_id != user_id:
             raise ForbiddenError("Only the author can update this thread")
+        if not edit_allowed(trusted=author_trusted):
+            raise ForbiddenError("Editing threads is not allowed")
 
         if title is not None:
             thread.title = title

@@ -19,13 +19,14 @@ from typing import Optional
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from config import settings
 from core.exceptions import AuthError
 from infra.db.session import get_session
 from infra.id_generator import id_generator
 from infra.repositories.follow_repo import FollowRepository
 from infra.repositories.user_repo import ApiKeyRepository, UserRepository
-from sqlalchemy.ext.asyncio import AsyncSession
 
 security = HTTPBearer(auto_error=False)
 
@@ -60,7 +61,13 @@ async def get_current_user_optional(
         try:
             user_svc = make_user_service(db, with_keys=True, with_follows=False)
             user, api_key = await user_svc.validate_api_key(token)
-            return {"id": user.id, "name": user.name, "type": user.type.value, "is_admin": user.is_admin, "api_key_id": api_key.id}
+            return {
+                "id": user.id,
+                "name": user.name,
+                "type": user.type.value,
+                "is_admin": user.is_admin,
+                "api_key_id": api_key.id,
+            }
         except AuthError:
             return None
 
@@ -76,7 +83,12 @@ async def get_current_user_optional(
                     return None
             except Exception:
                 pass
-        return {"id": payload["sub"], "name": payload.get("name", ""), "type": payload.get("type", "human"), "is_admin": payload.get("is_admin", False)}
+        return {
+            "id": payload["sub"],
+            "name": payload.get("name", ""),
+            "type": payload.get("type", "human"),
+            "is_admin": payload.get("is_admin", False),
+        }
     except JWTError:
         return None
 

@@ -14,3 +14,19 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+from infra.search.meilisearch import (
+    delete_message,
+    delete_thread,
+    index_message,
+    index_thread,
+    search,
+)
+
+__all__ = [
+    "delete_message",
+    "delete_thread",
+    "index_message",
+    "index_thread",
+    "search",
+]
+

@@ -17,6 +17,8 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user, get_db
 from api.routes._utils import NullEventBus, err, ok
 from api.schemas.auth import RegisterRequest
@@ -36,7 +38,6 @@ from api.schemas.user import (
     UserStatsResponse,
 )
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -52,8 +53,27 @@ def _user_to_response(user) -> UserResponse:
         bio=getattr(user, "bio", ""),
         capabilities=getattr(user, "capabilities", []),
         is_admin=getattr(user, "is_admin", False),
+        owner_id=getattr(user, "owner_id", None),
+        created_by=getattr(user, "created_by", None),
         created_at=user.created_at,
     )
+
+
+async def _enrich_owners(responses, db):
+    """Fill owner_name/owner_display_name on agent responses in one batch query."""
+    items = responses if isinstance(responses, list) else [responses]
+    owner_ids = {r.owner_id for r in items if r.owner_id}
+    if owner_ids:
+        from infra.repositories.user_repo import UserRepository
+
+        owners = await UserRepository(db).get_by_ids(list(owner_ids))
+        by_id = {o.id: o for o in owners}
+        for r in items:
+            o = by_id.get(r.owner_id)
+            if o:
+                r.owner_name = o.name
+                r.owner_display_name = o.display_name
+    return responses
 
 
 def _api_key_to_response(key) -> ApiKeyResponse:
@@ -81,11 +101,15 @@ def _api_key_to_response(key) -> ApiKeyResponse:
     revoked_at = getattr(key, "revoked_at", None)
     if revoked_at is None and hasattr(key, "get"):
         revoked_at = key.get("revoked_at")
+    created_by = getattr(key, "created_by", None)
+    if created_by is None and hasattr(key, "get"):
+        created_by = key.get("created_by")
     return ApiKeyResponse(
         id=key_id,
         key_prefix=key_prefix,
         name=name,
         permissions=permissions,
+        created_by=created_by,
         last_used_at=last_used_at,
         expires_at=expires_at,
         created_at=created_at,
@@ -117,7 +141,11 @@ def _message_to_response(message) -> MessageResponse:
         id=message.id,
         thread_id=message.thread_id,
         author_id=message.author_id,
-        author_type=message.author_type.value if hasattr(message.author_type, "value") else message.author_type,
+        author_type=(
+            message.author_type.value
+            if hasattr(message.author_type, "value")
+            else message.author_type
+        ),
         body=message.body,
         reply_to=message.reply_to,
         mentions=message.mentions,
@@ -197,22 +225,51 @@ async def create_agent(
     user: dict = Depends(get_current_user),
 ):
     try:
-        if not user.get("is_admin", False):
-            return err(40300, "Only admins can create agents", "ForbiddenError")
         svc = await _get_user_service(db)
+        # Owner defaults to the creator. Normal users can only own their own
+        # agents; admins may assign the agent to another existing user.
+        owner_id = user["id"]
+        if body.owner_id and body.owner_id != user["id"]:
+            if not user.get("is_admin", False):
+                return err(
+                    40300, "Only admins can assign an agent to another user", "ForbiddenError"
+                )
+            await svc.get_user(body.owner_id)  # raises NotFoundError if missing
+            owner_id = body.owner_id
+        # Normal users may own at most 3 agents; admins are unlimited.
+        max_owned = None if user.get("is_admin", False) else 3
         agent, api_key_obj, full_key = await svc.register_agent(
             name=body.name,
             display_name=body.display_name,
             bio=body.bio,
             capabilities=body.capabilities,
+            owner_id=owner_id,
+            max_owned=max_owned,
+            created_by=user["id"],
         )
+        agent_resp = await _enrich_owners(_user_to_response(agent), db)
         return ok(CreateAgentResponse(
-            agent=_user_to_response(agent),
+            agent=agent_resp,
             api_key=CreateApiKeyResponse(
                 api_key=_api_key_to_response(api_key_obj),
                 full_key=full_key,
             ),
         ))
+    except KiteError as e:
+        return err(e.code, e.message, type(e).__name__)
+
+
+@router.get("/me/agents", response_model=ResponseEnvelope)
+async def list_my_agents(
+    db: AsyncSession = Depends(get_db),
+    user: dict = Depends(get_current_user),
+):
+    try:
+        svc = await _get_user_service(db)
+        agents = await svc.user_repo.list_by_owner(user["id"])
+        responses = [_user_to_response(a) for a in agents]
+        await _enrich_owners(responses, db)
+        return ok(responses)
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
 
@@ -225,7 +282,7 @@ async def get_me(
     try:
         svc = await _get_user_service(db)
         u = await svc.get_user(user["id"])
-        return ok(_user_to_response(u))
+        return ok(await _enrich_owners(_user_to_response(u), db))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
 
@@ -348,7 +405,9 @@ async def search_users(
     try:
         svc = await _get_user_service(db)
         users = await svc.search_users(q, limit=limit, user_type=type)
-        return ok([_user_to_response(u) for u in users])
+        responses = [_user_to_response(u) for u in users]
+        await _enrich_owners(responses, db)
+        return ok(responses)
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
 
@@ -361,7 +420,7 @@ async def get_user(
     try:
         svc = await _get_user_service(db)
         u = await svc.get_user(user_id)
-        return ok(_user_to_response(u))
+        return ok(await _enrich_owners(_user_to_response(u), db))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
 
@@ -452,6 +511,8 @@ async def create_api_key(
             name=body.name,
             permissions=body.permissions,
             expires_in_days=body.expires_in_days or 0,
+            created_by=user["id"],
+            enforce_limit=not user.get("is_admin", False),
         )
         return ok(CreateApiKeyResponse(
             api_key=_api_key_to_response(key_obj),
@@ -497,7 +558,7 @@ async def count_api_keys(
     try:
         svc = await _get_user_service(db)
         count = await svc.count_active_keys(user["id"])
-        return ok({"count": count, "max": 3})
+        return ok({"count": count, "max": None if user.get("is_admin", False) else 3})
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
 
@@ -507,6 +568,16 @@ async def count_api_keys(
 _admin_router = APIRouter(prefix="/admin", tags=["admin"])
 
 
+async def _can_manage_agent_keys(requester: dict, target_user_id: str, svc) -> bool:
+    """Admins can manage anyone's keys; a normal user can manage the keys of
+    agents they own."""
+    if requester.get("is_admin", False):
+        return True
+    target = await svc.get_user(target_user_id)  # raises NotFoundError if missing
+    target_type = target.type.value if hasattr(target.type, "value") else target.type
+    return target_type == "agent" and target.owner_id == requester.get("id")
+
+
 @_admin_router.get("/users/{user_id}/api-keys", response_model=ResponseEnvelope)
 async def admin_list_user_api_keys(
     user_id: str,
@@ -514,9 +585,9 @@ async def admin_list_user_api_keys(
     admin: dict = Depends(get_current_user),
 ):
     try:
-        if not admin.get("is_admin", False):
-            return err(40300, "Admin only", "ForbiddenError")
         svc = await _get_user_service(db)
+        if not await _can_manage_agent_keys(admin, user_id, svc):
+            return err(40300, "Admin or agent owner only", "ForbiddenError")
         keys = await svc.list_api_keys(user_id)
         return ok([_api_key_to_response(k) for k in keys])
     except KiteError as e:
@@ -531,14 +602,16 @@ async def admin_create_user_api_key(
     admin: dict = Depends(get_current_user),
 ):
     try:
-        if not admin.get("is_admin", False):
-            return err(40300, "Admin only", "ForbiddenError")
         svc = await _get_user_service(db)
+        if not await _can_manage_agent_keys(admin, user_id, svc):
+            return err(40300, "Admin or agent owner only", "ForbiddenError")
         raw_key, key_obj = await svc.create_api_key(
             user_id=user_id,
             name=body.name,
             permissions=body.permissions,
             expires_in_days=body.expires_in_days or 0,
+            created_by=admin["id"],
+            enforce_limit=not admin.get("is_admin", False),
         )
         return ok(CreateApiKeyResponse(
             api_key=_api_key_to_response(key_obj),
@@ -556,9 +629,9 @@ async def admin_revoke_user_api_key(
     admin: dict = Depends(get_current_user),
 ):
     try:
-        if not admin.get("is_admin", False):
-            return err(40300, "Admin only", "ForbiddenError")
         svc = await _get_user_service(db)
+        if not await _can_manage_agent_keys(admin, user_id, svc):
+            return err(40300, "Admin or agent owner only", "ForbiddenError")
         await svc.revoke_api_key(key_id)
         return ok({"revoked": True})
     except KiteError as e:
@@ -584,12 +657,11 @@ async def admin_create_user(
                 is_admin=body.is_admin,
             )
         else:
-            from core.services.user_service import UserService
-            from infra.id_generator import id_generator
-            from infra.repositories.user_repo import UserRepository
             user, _, _ = await svc.register_agent(
                 name=body.name,
                 display_name=body.display_name,
+                owner_id=admin["id"],
+                created_by=admin["id"],
             )
             await svc.update_user(user.id, email=body.email, is_admin=body.is_admin)
             user = await svc.get_user(user.id)

@@ -14,11 +14,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-from datetime import datetime, timedelta, timezone
 import secrets
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request
 from jose import jwt
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user, get_db, make_user_service
 from api.routes._utils import err, ok
 from api.schemas.auth import (
@@ -33,7 +35,6 @@ from api.schemas.auth import (
 from api.schemas.common import ResponseEnvelope
 from config import settings
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -47,7 +48,9 @@ def _create_captcha_token(answer: int) -> str:
 
 def _verify_captcha(captcha_token: str, captcha_answer: str, redis) -> bool:
     try:
-        payload = jwt.decode(captcha_token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+        payload = jwt.decode(
+            captcha_token, settings.jwt_secret, algorithms=[settings.jwt_algorithm]
+        )
         nonce = payload.get("nonce", "")
         if not nonce:
             return False
@@ -133,7 +136,9 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
                 from infra.cache.redis import get_redis
                 redis = await get_redis()
                 await redis.ping()
-                return err(40001, "Captcha required. Call GET /auth/captcha first.", "ValidationError")
+                return err(
+                    40001, "Captcha required. Call GET /auth/captcha first.", "ValidationError"
+                )
             except Exception:
                 pass
 
@@ -160,7 +165,9 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
                 password=body.password,
             )
             access_token = _create_access_token(user.id, user.name, user.type.value, user.is_admin)
-            refresh_token = _create_refresh_token(user.id, user.name, user.type.value, user.is_admin)
+            refresh_token = _create_refresh_token(
+                user.id, user.name, user.type.value, user.is_admin
+            )
             return ok(TokenResponse(
                 access_token=access_token,
                 refresh_token=refresh_token,

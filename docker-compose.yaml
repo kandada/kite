@@ -1,28 +1,45 @@
 services:
   api:
     build: .
+    restart: unless-stopped
     ports:
       - "8520:8520"
     environment:
       - DATABASE_URL=postgresql+asyncpg://kite:kite@postgres:5432/kite
       - REDIS_URL=redis://redis:6379/0
       - JWT_SECRET=change-me-in-production
+      # Full-text search. Default "db" (no extra service). To use MeiliSearch,
+      # set SEARCH_BACKEND=meilisearch (see below) and start with the "meili"
+      # profile: `docker compose --profile meili up -d`.
+      - SEARCH_BACKEND=${SEARCH_BACKEND:-db}
+      - MEILISEARCH_URL=${MEILISEARCH_URL:-http://meilisearch:7700}
+      - MEILISEARCH_API_KEY=${MEILISEARCH_API_KEY:-change-me-meili-master-key}
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
   worker:
     build:
+      context: .
       dockerfile: Dockerfile.worker
+    restart: unless-stopped
     environment:
       - DATABASE_URL=postgresql+asyncpg://kite:kite@postgres:5432/kite
       - REDIS_URL=redis://redis:6379/0
+      - SEARCH_BACKEND=${SEARCH_BACKEND:-db}
+      - MEILISEARCH_URL=${MEILISEARCH_URL:-http://meilisearch:7700}
+      - MEILISEARCH_API_KEY=${MEILISEARCH_API_KEY:-change-me-meili-master-key}
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: kite
       POSTGRES_PASSWORD: kite
@@ -31,11 +48,38 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kite -d kite"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional: only started with `--profile meili`. Not pulled/run by default,
+  # so the default `docker compose up -d` needs no MeiliSearch image.
+  meilisearch:
+    image: getmeili/meilisearch:v1.7.6
+    profiles: ["meili"]
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILISEARCH_API_KEY:-change-me-meili-master-key}
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_ENV: production
+    ports:
+      - "7700:7700"
+    volumes:
+      - meilidata:/meili_data
 
 volumes:
   pgdata:
+  meilidata:

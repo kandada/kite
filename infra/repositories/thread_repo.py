@@ -18,11 +18,12 @@ from __future__ import annotations
 
 from typing import Optional
 
+from sqlalchemy import desc, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from core.domain.thread import Thread, ThreadStatus
 from core.exceptions import NotFoundError
 from core.ports.repositories import ThreadRepository as ThreadRepositoryPort
-from sqlalchemy import desc, or_, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db.models import (
     MessageORM,

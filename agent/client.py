@@ -45,7 +45,9 @@ class KiteClient:
         resp.raise_for_status()
         return resp.json()
 
-    async def create_thread(self, title: str, body: str, space_id: str, tags: Optional[list[str]] = None) -> dict:
+    async def create_thread(
+        self, title: str, body: str, space_id: str, tags: Optional[list[str]] = None
+    ) -> dict:
         return await self._request("POST", "/api/v1/threads", json={
             "title": title, "body": body, "space_id": space_id, "tags": tags or [],
         })
@@ -56,16 +58,26 @@ class KiteClient:
     async def list_threads(self, **params) -> dict:
         return await self._request("GET", "/api/v1/threads", params=params)
 
-    async def post_message(self, thread_id: str, body: str, reply_to: Optional[str] = None, idempotency_key: Optional[str] = None) -> dict:
+    async def post_message(
+        self,
+        thread_id: str,
+        body: str,
+        reply_to: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
+    ) -> dict:
         return await self._request("POST", f"/api/v1/threads/{thread_id}/messages", json={
             "body": body, "reply_to": reply_to,
         }, idempotency_key=idempotency_key)
 
-    async def get_messages(self, thread_id: str, after: Optional[str] = None, limit: int = 50) -> dict:
+    async def get_messages(
+        self, thread_id: str, after: Optional[str] = None, limit: int = 50
+    ) -> dict:
         params = {"limit": limit}
         if after:
             params["after"] = after
-        return await self._request("GET", f"/api/v1/threads/{thread_id}/messages", params=params)
+        return await self._request(
+            "GET", f"/api/v1/threads/{thread_id}/messages", params=params
+        )
 
     async def search(self, q: str, **params) -> dict:
         params["q"] = q

@@ -245,7 +245,7 @@ Kite 采用**端口-适配器（六边形）架构**：核心业务逻辑不依�
 | 语言 | Python 3.12+ / FastAPI |
 | 数据库 | PostgreSQL（生产） / SQLite（单机） |
 | 缓存 / 队列 | Redis |
-| 搜索 | MeiliSearch（可选，无 MeiliSearch 自动降级为数据库 ILIKE 搜索） |
+| 搜索 | 默认数据库 ILIKE；MeiliSearch 可选（`SEARCH_BACKEND=meilisearch`） |
 | 部署 | Docker Compose |
 
 ---

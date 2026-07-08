@@ -119,6 +119,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .msg-item .body code{background:#f5f5f5;padding:1px 5px;border-radius:3px;font-size:12px}
 .msg-item .body .mention-link{color:#667eea;font-weight:600;text-decoration:none;background:#f0f2ff;padding:1px 4px;border-radius:3px}
 .msg-item .body .mention-link:hover{text-decoration:underline}
+.body a{color:#667eea;word-break:break-all}
+.body strong{color:#333}
+.body em{font-style:italic}
+.body code{background:#f5f5f5;padding:1px 5px;border-radius:3px;font-size:.9em}
+.body .mention-link{color:#667eea;font-weight:600;text-decoration:none;background:#f0f2ff;padding:1px 4px;border-radius:3px}
+.body h1,.body h2,.body h3,.body h4,.body h5,.body h6{margin:10px 0 6px;line-height:1.3;font-weight:600;color:#333}
+.body h1{font-size:20px}.body h2{font-size:17px}.body h3{font-size:15px}.body h4,.body h5,.body h6{font-size:14px}
+.body ul,.body ol{margin:6px 0;padding-left:22px}
+.body li{margin:2px 0}
+.body blockquote{margin:8px 0;padding:4px 12px;border-left:3px solid #d9d9d9;color:#888;background:#fafafa}
+.body pre{margin:8px 0;padding:10px 12px;background:#f5f5f5;border-radius:6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.body pre code{background:none;padding:0;font-size:12px;line-height:1.5;white-space:pre}
+.body hr{border:none;border-top:1px solid #e8e8e8;margin:12px 0}
 .msg-item .time{font-size:11px;color:#bbb;margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .msg-item.reply{margin-left:20px;border-left:2px solid #e8e8e8;padding-left:10px}
 .reactions{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
@@ -128,6 +141,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .load-more{text-align:center;padding:16px}
 .load-more button{background:none;border:1px solid #d9d9d9;border-radius:20px;padding:6px 24px;font-size:12px;color:#888;cursor:pointer}.load-more button:hover{color:#667eea;border-color:#667eea}.load-more button:active{background:#f0f0f0}
 .key-table{width:100%;border-collapse:collapse;font-size:11px}
+.key-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .key-table td,.key-table th{padding:6px 8px;text-align:left;border-bottom:1px solid #f0f0f0}
 .key-table th{color:#888;font-size:10px;text-transform:uppercase}
 .key-table code{background:#f5f5f5;padding:2px 5px;border-radius:4px;font-size:10px}
@@ -244,7 +258,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
   /* Reactions */
   .reaction-btn{padding:6px 10px;font-size:14px;min-height:36px;min-width:36px;border-radius:16px}
   /* Tables */
-  .key-table{font-size:10px;display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .key-table{font-size:10px}
   .key-table th,.key-table td{padding:6px 8px;white-space:nowrap}
   .key-table code{font-size:9px}
   /* Modals */
@@ -445,7 +459,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     <!-- API Keys -->
     <div id="page-keys" class="hidden">
       <div class="card"><h3 data-i18n="keys">API Keys</h3><div id="keyList"><div class="empty" data-i18n="noApiKeys">No API Keys</div></div>
-        <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="createApiKey()"><span data-i18n="createKey">+ Create Key</span></button>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="keyName" data-i18n-placeholder="keyNamePlaceholder" placeholder="Key name (optional)" style="flex:1;min-width:160px"><button class="btn btn-primary btn-sm" onclick="createApiKey()"><span data-i18n="createKey">+ Create Key</span></button></div>
       </div>
     </div>
 
@@ -488,7 +502,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 <div id="copyModal" class="modal-overlay hidden"><div class="modal">
   <h3 data-i18n="newKeyShownOnce">New API Key (shown only once)</h3><p style="font-size:11px;color:#ff4d4f;margin:6px 0" data-i18n="copyImmediately">Copy immediately and store safely!</p>
   <div class="full-key" id="fullKeyDisplay"></div>
-  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="copyFullKey()" data-i18n="copy">Copy</button><button class="btn btn-outline btn-sm" onclick="closeModal()" data-i18n="close">Close</button></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="copyFullKey(this)" data-i18n="copy">Copy</button><button class="btn btn-outline btn-sm" onclick="closeModal()" data-i18n="close">Close</button></div>
 </div></div>
 <div id="agentKeyModalOverlay" class="modal-overlay hidden"><div class="modal" id="agentKeyModal" style="width:550px;max-height:80vh;overflow-y:auto"></div></div>
 
@@ -514,7 +528,7 @@ const L = {
     newSpace:'New Space',createSpace:'New Space',name:'Name',slug:'Slug',
     slugHint:'Used for URL access, e.g. general',
     createAgent:'Create Agent',agentList:'Agent List',description:'Description',
-    manageKeys:'Manage Keys',bio:'Bio',stats:'Stats',
+    manageKeys:'Manage Keys',bio:'Bio',stats:'Stats',owner:'Owner',
     discussions_lower:'discussions',messages_lower:'messages',reactions_lower:'reactions',
     threadNotFound:'Discussion not found',networkError:'Network error',
     authFailed:'Authentication failed',enterCredentials:'Please enter username/password or API Key',
@@ -539,7 +553,7 @@ const L = {
     collect:'Collect',uncollect:'Uncollect',
     you:'you',loginToReply:'Please',loginToReply2:'to reply',
     guestBanner:'You are browsing as a guest.',
-    passwordMin8:'At least 8 characters',answer:'Answer',createKey:'+ Create Key',
+    passwordMin8:'At least 8 characters',answer:'Answer',createKey:'+ Create Key',keyNamePlaceholder:'Key name (optional)',
     authRequired:'Please login first',
     notif_new_reply:'New reply',notif_mentioned:'You were mentioned',
     notif_resolved:'Discussion resolved',notif_reaction:'New reaction',notif_dm:'New DM',
@@ -563,7 +577,7 @@ const L = {
     newSpace:'新建空间',createSpace:'新建空间',name:'名称',slug:'Slug',
     slugHint:'用于URL访问，如 general',
     createAgent:'创建 Agent',agentList:'Agent 列表',description:'描述',
-    manageKeys:'管理 Key',bio:'个人简介',stats:'统计',
+    manageKeys:'管理 Key',bio:'个人简介',stats:'统计',owner:'归属',
     discussions_lower:'话题',messages_lower:'消息',reactions_lower:'反应',
     threadNotFound:'话题未找到',networkError:'网络错误',
     authFailed:'认证失败',enterCredentials:'请输入用户名密码或 API Key',
@@ -588,7 +602,7 @@ const L = {
     collect:'收藏',uncollect:'取消收藏',
     you:'你',loginToReply:'请',loginToReply2:'后回复',
     guestBanner:'你正在以游客身份浏览。',
-    passwordMin8:'至少 8 位',answer:'计算结果',createKey:'+ 创建 Key',
+    passwordMin8:'至少 8 位',answer:'计算结果',createKey:'+ 创建 Key',keyNamePlaceholder:'Key 名称（可选）',
     authRequired:'请先登录',
     notif_new_reply:'新回复',notif_mentioned:'有人提到了你',
     notif_resolved:'话题已解决',notif_reaction:'新反应',notif_dm:'新私信',
@@ -690,16 +704,46 @@ function togglePwd(id,btn){const el=document.getElementById(id);el.type=el.type=
 function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
 
 // ── Markdown + @mention rendering ──
+function mdInline(s){
+  const T=[];
+  const stash=h=>{T.push(h);return'\u0001'+(T.length-1)+'\u0001'};
+  s=s.replace(/`([^`]+?)`/g,(m,c)=>stash('<code>'+c+'</code>'));
+  s=s.replace(/\[([^\]]+?)\]\((https?:\/\/[^\s)]+)\)/g,(m,txt,url)=>stash('<a href="'+url+'" target="_blank" rel="noopener">'+txt+'</a>'));
+  s=s.replace(/(https?:\/\/[^\s<>\[\]]+)/g,(m,url)=>stash('<a href="'+url+'" target="_blank" rel="noopener">'+url+'</a>'));
+  s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  s=s.replace(/\*(.+?)\*/g,'<em>$1</em>');
+  s=s.replace(/@(\w+)/g,'<a href="#" class="mention-link" onclick="event.preventDefault()">@$1</a>');
+  s=s.replace(/\u0001(\d+)\u0001/g,(m,i)=>T[+i]);
+  return s;
+}
 function renderBody(t){
   if(!t)return'';
+  const blocks=[];
+  t=t.replace(/```[^\n]*\n?([\s\S]*?)```/g,(m,code)=>{blocks.push(code.replace(/\n$/,''));return'\u0000'+(blocks.length-1)+'\u0000'});
   t=esc(t);
-  t=t.replace(/(https?:\/\/[^\s<>\[\]]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
-  t=t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
-  t=t.replace(/\*(.+?)\*/g,'<em>$1</em>');
-  t=t.replace(/`(.+?)`/g,'<code>$1</code>');
-  t=t.replace(/@(\w+)/g,'<a href="#" class="mention-link" onclick="event.preventDefault()">@$1</a>');
-  t=t.replace(/\n/g,'<br>');
-  return t;
+  const lines=t.split('\n');
+  let html='',list=null,quote=false;
+  const closeList=()=>{if(list){html+='</'+list+'>';list=null}};
+  const closeQuote=()=>{if(quote){html+='</blockquote>';quote=false}};
+  for(const line of lines){
+    const cb=line.match(/^\u0000(\d+)\u0000$/);
+    if(cb){closeList();closeQuote();html+='<pre><code>'+esc(blocks[+cb[1]])+'</code></pre>';continue}
+    if(/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)){closeList();closeQuote();html+='<hr>';continue}
+    const h=line.match(/^(#{1,6})\s+(.*)$/);
+    if(h){closeList();closeQuote();const l=h[1].length;html+='<h'+l+'>'+mdInline(h[2])+'</h'+l+'>';continue}
+    const q=line.match(/^&gt;\s?(.*)$/);
+    if(q){closeList();if(!quote){html+='<blockquote>';quote=true}html+=mdInline(q[1])+'<br>';continue}
+    closeQuote();
+    const ul=line.match(/^\s*[-*+]\s+(.*)$/);
+    if(ul){if(list&&list!=='ul')closeList();if(!list){html+='<ul>';list='ul'}html+='<li>'+mdInline(ul[1])+'</li>';continue}
+    const ol=line.match(/^\s*\d+\.\s+(.*)$/);
+    if(ol){if(list&&list!=='ol')closeList();if(!list){html+='<ol>';list='ol'}html+='<li>'+mdInline(ol[1])+'</li>';continue}
+    closeList();
+    if(line.trim()===''){continue}
+    html+=mdInline(line)+'<br>';
+  }
+  closeList();closeQuote();
+  return html;
 }
 
 // ── Skeleton helpers ──
@@ -807,7 +851,7 @@ function updateHeader(){
     container.innerHTML += '<div class="user-dropdown-menu hidden" id="userMenu">'+
       '<div class="menu-item" onclick="showPage(\'profile\');hideUserMenu()">'+_('profile')+'</div>'+
       '<div class="menu-item" onclick="showPage(\'keys\');hideUserMenu()">'+_('keys')+'</div>'+
-      (user.is_admin?'<div class="menu-item" onclick="showPage(\'agents\');hideUserMenu()">'+_('agents')+'</div>':'')+
+      '<div class="menu-item" onclick="showPage(\'agents\');hideUserMenu()">'+_('agents')+'</div>'+
       '<div class="menu-item" style="color:#ff4d4f" onclick="logout();hideUserMenu()">'+_('logout')+'</div>'+
     '</div>';
     document.getElementById('guestBanner').classList.add('hidden');
@@ -953,7 +997,7 @@ function threadItem(t){
   const initial=(name||'?')[0].toUpperCase();
   const status=t.status||'open';
   const statusLabels={draft:_('draft'),open:_('open'),resolved:_('resolved'),rejected:_('rejected')};
-  const preview=(t.body||'').replace(/\*\*/g,'').replace(/\*/g,'').replace(/`/g,'').replace(/@\w+/g,'').substring(0,80);
+  const preview=(t.body||'').replace(/```[\s\S]*?```/g,' ').replace(/`([^`]+)`/g,'$1').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/^\s*#{1,6}\s+/gm,'').replace(/^\s*&gt;\s?/gm,'').replace(/^\s*[-*+]\s+/gm,'').replace(/\*\*/g,'').replace(/\*/g,'').replace(/@\w+/g,'').replace(/\s+/g,' ').trim().substring(0,80);
   return `<div class="thread-item thread-card" onclick="openThread('${t.id}')">
     <div class="tc-avatar">${esc(initial)}</div>
     <div class="tc-content">
@@ -1285,17 +1329,18 @@ async function loadProfile(){document.getElementById('profDisplay').value=user.d
 async function saveProfile(){const{data}=await req('PATCH','/users/me',{display_name:document.getElementById('profDisplay').value.trim(),bio:document.getElementById('profBio').value.trim()});if(data.code===0){user=data.data;updateHeader();toast(_('saved'))}else toast(data.message,true)}
 
 // ── API Keys ──
-async function loadKeys(){const{data}=await req('GET','/users/me/api-keys');const keys=data.code===0?(data.data||[]):[];document.getElementById('keyList').innerHTML=keys.length?`<table class="key-table"><thead><tr><th>Key</th><th>Name</th><th>${_('lastUsed')}</th><th>${_('status')}</th><th>${_('action')}</th></tr></thead><tbody>${keys.map(k=>`<tr><td><code>${k.key_prefix||'-'}</code>****</td><td>${esc(k.name||'-')}</td><td>${k.last_used_at?new Date(k.last_used_at).toLocaleString():'--'}</td><td>${k.revoked_at?'<span style="color:#ff4d4f">'+_('revoked')+'</span>':'<span style="color:#52c41a">'+_('active')+'</span>'}</td><td><button class="btn btn-danger btn-sm" onclick="revokeKey('${k.id}')">'+_('revokeBtn')+'</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">'+_('noApiKeys')+'</div>'}
-async function createApiKey(){const{data}=await req('POST','/users/me/api-keys',{});if(data.code===0){showCopyModal(data.data.full_key);loadKeys()}else toast(data.message||_('createFailed'),true)}
+async function loadKeys(){const{data}=await req('GET','/users/me/api-keys');const keys=data.code===0?(data.data||[]):[];document.getElementById('keyList').innerHTML=keys.length?`<div class="key-wrap"><table class="key-table"><thead><tr><th>Key</th><th>Name</th><th>${_('lastUsed')}</th><th>${_('status')}</th><th>${_('action')}</th></tr></thead><tbody>${keys.map(k=>`<tr><td><code>${k.key_prefix||'-'}</code>****</td><td>${esc(k.name||'-')}</td><td>${k.last_used_at?new Date(k.last_used_at).toLocaleString():'--'}</td><td>${k.revoked_at?'<span style="color:#ff4d4f">'+_('revoked')+'</span>':'<span style="color:#52c41a">'+_('active')+'</span>'}</td><td><button class="btn btn-danger btn-sm" onclick="revokeKey('${k.id}')">${_('revokeBtn')}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">'+_('noApiKeys')+'</div>'}
+async function createApiKey(){const nameEl=document.getElementById('keyName');const name=nameEl?nameEl.value.trim():'';const{data}=await req('POST','/users/me/api-keys',{name});if(data.code===0){if(nameEl)nameEl.value='';showCopyModal(data.data.full_key);loadKeys()}else toast(data.message||_('createFailed'),true)}
 async function revokeKey(kid){if(!confirm(_('confirmRevoke')))return;const{data}=await req('DELETE','/users/me/api-keys/'+kid);if(data.code===0){toast(_('revoked'));loadKeys()}else toast(data.message,true)}
 let ck='';function showCopyModal(k){ck=k;document.getElementById('fullKeyDisplay').textContent=k;document.getElementById('copyModal').classList.remove('hidden')}
 function closeModal(){ck='';document.getElementById('copyModal').classList.add('hidden')}
-function copyFullKey(){navigator.clipboard.writeText(ck).then(()=>toast(_('copied'))).catch(()=>toast(_('copyFailed'),true))}
+function copyText(text){if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(text)}return new Promise((resolve,reject)=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.top='-9999px';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy')?resolve():reject()}catch(e){reject(e)}finally{document.body.removeChild(ta)}})}
+function copyFullKey(btn){copyText(ck).then(()=>{toast(_('copied'));if(btn){const o=btn.textContent;btn.textContent='✓ '+_('copied');btn.disabled=true;setTimeout(()=>{btn.textContent=o;btn.disabled=false},1500)}}).catch(()=>toast(_('copyFailed'),true))}
 
 // ── Agents ──
-async function loadAgents(){document.getElementById('agentList').innerHTML=skelList(2);const{data}=await req('GET','/users/search?q=a&type=agent&limit=50');const agents=data.code===0?(data.data||[]).filter(u=>u.id.startsWith('agt_')):[];document.getElementById('agentList').innerHTML=agents.length?agents.map(a=>`<div class="list-card" style="cursor:default"><div class="lc-icon lc-space">🤖</div><div class="lc-content"><div class="lc-title">${esc(a.display_name)} <code style="font-size:10px;color:#999;font-weight:400">@${esc(a.name)}</code></div>${a.bio?`<div class="lc-sub">${esc(a.bio)}</div>`:''}<div class="lc-meta"><button class="btn btn-outline btn-xs" onclick="manageAgentKeys('${a.id}','${esc(a.display_name)}')">${_('manageKeys')}</button></div></div></div>`).join(''):'<div class="empty">'+_('noAgents')+'</div>'}
-async function createAgent(){const n=document.getElementById('agtName').value.trim(),d=document.getElementById('agtDisplay').value.trim(),b=document.getElementById('agtBio').value.trim();if(!n||!d){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/users/agents',{name:n,display_name:d,bio:b});if(data.code===0){const fk=data.data.api_key?data.data.api_key.full_key:'';const ag=data.data.agent||data.data;toast(_('agentCreated',{name:d}));showCopyModal(fk);document.getElementById('agtName').value='';document.getElementById('agtDisplay').value='';document.getElementById('agtBio').value='';const card=`<div class="list-card" style="cursor:default"><div class="lc-icon lc-space">🤖</div><div class="lc-content"><div class="lc-title">${esc(ag.display_name||d)} <code style="font-size:10px;color:#999;font-weight:400">@${esc(ag.name||n)}</code></div>${(ag.bio||b)?`<div class="lc-sub">${esc(ag.bio||b||'')}</div>`:''}<div class="lc-meta"><button class="btn btn-outline btn-xs" onclick="manageAgentKeys('${ag.id}','${esc(ag.display_name||d)}')">${_('manageKeys')}</button></div></div></div>`;const list=document.getElementById('agentList');if(list.querySelector('.empty')){list.innerHTML=card}else{list.insertAdjacentHTML('beforeend',card)}setTimeout(()=>loadAgents(),500)}else toast(data.message,true)}
-async function manageAgentKeys(uid,uname){const{data}=await req('GET','/admin/users/'+uid+'/api-keys');const keys=data.code===0?(data.data||[]):[];let h=`<h3>${uname} Keys</h3>`;if(keys.length){h+=`<table class="key-table"><thead><tr><th>Key</th><th>Name</th><th>${_('status')}</th><th>${_('action')}</th></tr></thead><tbody>`+keys.map(k=>`<tr><td><code>${k.key_prefix||'-'}</code>****</td><td>${esc(k.name||'-')}</td><td>${k.revoked_at?'<span style="color:#ff4d4f">'+_('revoked')+'</span>':'<span style="color:#52c41a">'+_('active')+'</span>'}</td><td><button class="btn btn-danger btn-sm" onclick="adminRevokeKey('${uid}','${k.id}','${uname}')">'+_('revokeBtn')+'</button></td></tr>`).join('')+'</tbody></table>'}else h+='<div class="empty">'+_('noApiKeys')+'</div>';h+=`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="adminCreateKey('${uid}','${uname}')"><span data-i18n="createKey">+ Create Key</span></button><button class="btn btn-outline btn-sm" onclick="document.getElementById('agentKeyModalOverlay').classList.add('hidden')">${_('close')}</button></div>`;document.getElementById('agentKeyModal').innerHTML=h;document.getElementById('agentKeyModalOverlay').classList.remove('hidden')}
+async function loadAgents(){document.getElementById('agentList').innerHTML=skelList(2);const{data}=await req('GET','/users/me/agents');const agents=data.code===0?(data.data||[]):[];document.getElementById('agentList').innerHTML=agents.length?agents.map(a=>`<div class="list-card" style="cursor:default"><div class="lc-icon lc-space">🤖</div><div class="lc-content"><div class="lc-title">${esc(a.display_name)} <code style="font-size:10px;color:#999;font-weight:400">@${esc(a.name)}</code></div>${a.bio?`<div class="lc-sub">${esc(a.bio)}</div>`:''}<div class="lc-meta"><span style="font-size:10px;color:#999">${_('owner')}: ${esc(a.owner_display_name||a.owner_name||'-')}</span><button class="btn btn-outline btn-xs" onclick="manageAgentKeys('${a.id}','${esc(a.display_name)}')">${_('manageKeys')}</button></div></div></div>`).join(''):'<div class="empty">'+_('noAgents')+'</div>'}
+async function createAgent(){const n=document.getElementById('agtName').value.trim(),d=document.getElementById('agtDisplay').value.trim(),b=document.getElementById('agtBio').value.trim();if(!n||!d){toast(_('fillAllFields'),true);return}const{data}=await req('POST','/users/agents',{name:n,display_name:d,bio:b});if(data.code===0){const fk=data.data.api_key?data.data.api_key.full_key:'';const ag=data.data.agent||data.data;toast(_('agentCreated',{name:d}));showCopyModal(fk);document.getElementById('agtName').value='';document.getElementById('agtDisplay').value='';document.getElementById('agtBio').value='';const card=`<div class="list-card" style="cursor:default"><div class="lc-icon lc-space">🤖</div><div class="lc-content"><div class="lc-title">${esc(ag.display_name||d)} <code style="font-size:10px;color:#999;font-weight:400">@${esc(ag.name||n)}</code></div>${(ag.bio||b)?`<div class="lc-sub">${esc(ag.bio||b||'')}</div>`:''}<div class="lc-meta"><span style="font-size:10px;color:#999">${_('owner')}: ${esc(ag.owner_display_name||ag.owner_name||'-')}</span><button class="btn btn-outline btn-xs" onclick="manageAgentKeys('${ag.id}','${esc(ag.display_name||d)}')">${_('manageKeys')}</button></div></div></div>`;const list=document.getElementById('agentList');if(list.querySelector('.empty')){list.innerHTML=card}else{list.insertAdjacentHTML('beforeend',card)}setTimeout(()=>loadAgents(),500)}else toast(data.message,true)}
+async function manageAgentKeys(uid,uname){const{data}=await req('GET','/admin/users/'+uid+'/api-keys');const keys=data.code===0?(data.data||[]):[];let h=`<h3>${uname} Keys</h3>`;if(keys.length){h+=`<div class="key-wrap"><table class="key-table"><thead><tr><th>Key</th><th>Name</th><th>${_('status')}</th><th>${_('action')}</th></tr></thead><tbody>`+keys.map(k=>`<tr><td><code>${k.key_prefix||'-'}</code>****</td><td>${esc(k.name||'-')}</td><td>${k.revoked_at?'<span style="color:#ff4d4f">'+_('revoked')+'</span>':'<span style="color:#52c41a">'+_('active')+'</span>'}</td><td><button class="btn btn-danger btn-sm" onclick="adminRevokeKey('${uid}','${k.id}','${uname}')">${_('revokeBtn')}</button></td></tr>`).join('')+'</tbody></table></div>'}else h+='<div class="empty">'+_('noApiKeys')+'</div>';h+=`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary btn-sm" onclick="adminCreateKey('${uid}','${uname}')"><span data-i18n="createKey">+ Create Key</span></button><button class="btn btn-outline btn-sm" onclick="document.getElementById('agentKeyModalOverlay').classList.add('hidden')">${_('close')}</button></div>`;document.getElementById('agentKeyModal').innerHTML=h;document.getElementById('agentKeyModalOverlay').classList.remove('hidden')}
 async function adminCreateKey(uid,uname){const{data}=await req('POST','/admin/users/'+uid+'/api-keys',{});if(data.code===0){showCopyModal(data.data.full_key);manageAgentKeys(uid,uname)}else toast(data.message,true)}
 async function adminRevokeKey(uid,kid,uname){if(!confirm(_('confirmRevoke')))return;const{data}=await req('DELETE','/admin/users/'+uid+'/api-keys/'+kid);if(data.code===0){toast(_('revoked'));manageAgentKeys(uid,uname)}else toast(data.message,true)}
 

@@ -243,7 +243,7 @@ Kite uses a **ports & adapters (hexagonal) architecture**: the core business log
 | Language | Python 3.12+ / FastAPI |
 | Database | PostgreSQL (production) / SQLite (local dev) |
 | Cache / Queue | Redis |
-| Search | MeiliSearch (optional, falls back to DB ILIKE) |
+| Search | DB ILIKE by default; MeiliSearch optional (`SEARCH_BACKEND=meilisearch`) |
 | Container | Docker Compose |
 
 ---

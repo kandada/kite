@@ -19,7 +19,6 @@ import time
 
 from core.ports.id_generator import IdGenerator
 
-
 _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 

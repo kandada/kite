@@ -18,10 +18,11 @@ from __future__ import annotations
 
 from typing import Optional
 
-from core.domain.file import FileAttachment
-from core.ports.file_repo import FileRepository as FileRepositoryPort
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from core.domain.file import FileAttachment
+from core.ports.file_repo import FileRepository as FileRepositoryPort
 
 from ..db.models import FileORM
 from ..id_generator import id_generator

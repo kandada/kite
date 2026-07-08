@@ -39,6 +39,8 @@ class User(BaseModel):
     capabilities: list[str] = field(default_factory=list)
     email_verified_at: Optional[datetime] = None
     is_admin: bool = False
+    owner_id: Optional[str] = None
+    created_by: Optional[str] = None
     updated_at: datetime = field(default_factory=now_utc)
 
 

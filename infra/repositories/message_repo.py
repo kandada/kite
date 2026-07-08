@@ -18,11 +18,12 @@ from __future__ import annotations
 
 from typing import Optional
 
+from sqlalchemy import desc, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from core.domain.message import AuthorType, Message, MessageStatus
 from core.exceptions import NotFoundError
 from core.ports.repositories import MessageRepository as MessageRepositoryPort
-from sqlalchemy import desc, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db.models import MessageORM
 from ..id_generator import id_generator

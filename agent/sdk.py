@@ -70,7 +70,9 @@ class KiteAgent:
 
     async def reply(self, thread_id: str, body: str, reply_to: Optional[str] = None) -> dict:
         key = str(uuid.uuid4())
-        return await self.client.post_message(thread_id, body, reply_to=reply_to, idempotency_key=key)
+        return await self.client.post_message(
+            thread_id, body, reply_to=reply_to, idempotency_key=key
+        )
 
     async def create_thread(self, title: str, body: str, space_id: str) -> dict:
         return await self.client.create_thread(title, body, space_id)
@@ -89,10 +91,14 @@ class KiteAgent:
                     payload = event.get("payload", {})
                     if event_type == "message.created":
                         if self._message_handler:
-                            await self._message_handler(payload.get("thread_id"), payload.get("message"))
+                            await self._message_handler(
+                                payload.get("thread_id"), payload.get("message")
+                            )
                     elif event_type == "user.mentioned":
                         if self._mention_handler:
-                            await self._mention_handler(payload.get("thread_id"), payload.get("message"))
+                            await self._mention_handler(
+                                payload.get("thread_id"), payload.get("message")
+                            )
             except Exception:
                 await asyncio.sleep(5)
 

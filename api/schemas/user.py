@@ -24,6 +24,7 @@ class CreateAgentRequest(BaseModel):
     display_name: str
     bio: str = ""
     capabilities: list[str] = []
+    owner_id: str | None = None
 
 
 class UpdateUserRequest(BaseModel):
@@ -43,6 +44,7 @@ class ApiKeyResponse(BaseModel):
     key_prefix: str
     name: str
     permissions: dict
+    created_by: str | None = None
     last_used_at: datetime | None
     expires_at: datetime | None
     created_at: datetime
@@ -66,6 +68,10 @@ class UserResponse(BaseModel):
     bio: str
     capabilities: list[str]
     is_admin: bool = False
+    owner_id: str | None = None
+    owner_name: str | None = None
+    owner_display_name: str | None = None
+    created_by: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

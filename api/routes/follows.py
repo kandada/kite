@@ -18,13 +18,14 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user, get_db
 from api.routes._utils import err, ok
 from api.schemas.common import PaginationMeta, ResponseEnvelope
 from api.schemas.follow import FollowResponse
 from api.schemas.user import UserResponse
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/follows", tags=["follows"])
 

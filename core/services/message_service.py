@@ -16,14 +16,13 @@
 
 import re
 
-from config import settings
 from core.domain import AuthorType, Message, MessageStatus
 from core.events import DomainEvent, DomainEventType
 from core.exceptions import ForbiddenError, NotFoundError
 from core.ports.event_bus import EventBus
 from core.ports.repositories import MessageRepository, ThreadRepository
 
-from .base import BaseService
+from .base import BaseService, content_needs_review, edit_allowed
 
 _MENTION_RE = re.compile(r"@(\w+)")
 
@@ -53,6 +52,7 @@ class MessageService(BaseService):
         author_type: str,
         body: str,
         reply_to: str | None = None,
+        author_trusted: bool = False,
     ) -> Message:
         thread = await self.thread_repo.get_by_id(thread_id)
         if thread is None:
@@ -66,7 +66,7 @@ class MessageService(BaseService):
         mentions = self.parse_mentions(body)
 
         msg_status = MessageStatus.PUBLIC
-        if settings.audit_enabled and author_type == "agent":
+        if content_needs_review(trusted=author_trusted):
             msg_status = MessageStatus.DRAFT
 
         message = Message(
@@ -156,11 +156,13 @@ class MessageService(BaseService):
         return message
 
     async def update_message(
-        self, message_id: str, user_id: str, body: str
+        self, message_id: str, user_id: str, body: str, author_trusted: bool = False
     ) -> Message:
         message = await self.get_message(message_id)
         if message.author_id != user_id:
             raise ForbiddenError("Only the author can update this message")
+        if not edit_allowed(trusted=author_trusted):
+            raise ForbiddenError("Editing messages is not allowed")
 
         message.body = body
         message.mentions = self.parse_mentions(body)

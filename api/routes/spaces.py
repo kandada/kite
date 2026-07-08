@@ -15,6 +15,8 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user, get_db
 from api.routes._utils import err, ok
 from api.schemas.common import PaginationMeta, ResponseEnvelope
@@ -24,7 +26,6 @@ from api.schemas.space import (
     UpdateSpaceRequest,
 )
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/spaces", tags=["spaces"])
 
@@ -57,6 +58,8 @@ async def create_space(
     db: AsyncSession = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
+    if not user.get("is_admin", False):
+        return err(40300, "Only admins can create spaces", "ForbiddenError")
     try:
         svc = await _get_space_service(db)
         space = await svc.create_space(
@@ -121,6 +124,8 @@ async def update_space(
     db: AsyncSession = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
+    if not user.get("is_admin", False):
+        return err(40300, "Only admins can update spaces", "ForbiddenError")
     try:
         svc = await _get_space_service(db)
         kwargs = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
@@ -136,6 +141,8 @@ async def delete_space(
     db: AsyncSession = Depends(get_db),
     user: dict = Depends(get_current_user),
 ):
+    if not user.get("is_admin", False):
+        return err(40300, "Only admins can delete spaces", "ForbiddenError")
     try:
         svc = await _get_space_service(db)
         await svc.delete_space(space_id)

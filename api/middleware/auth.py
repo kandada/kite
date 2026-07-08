@@ -14,15 +14,16 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import re
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from core.exceptions import AuthError
-from infra.cache.redis import get_redis
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
+
+from core.exceptions import AuthError
+from infra.cache.redis import get_redis
 
 PUBLIC_PATHS = [
     re.compile(r"^/api/v1/auth/(login|register|refresh|verify-email|resend-verification|captcha)$"),
@@ -61,12 +62,21 @@ class AuthMiddleware(BaseHTTPMiddleware):
                     from api.deps import make_user_service
                     user_svc = make_user_service(session, with_keys=True)
                     user, api_key = await user_svc.validate_api_key(token)
-                    request.state.current_user = {"id": user.id, "name": user.name, "type": user.type.value, "is_admin": user.is_admin, "api_key_id": api_key.id}
+                    request.state.current_user = {
+                        "id": user.id,
+                        "name": user.name,
+                        "type": user.type.value,
+                        "is_admin": user.is_admin,
+                        "api_key_id": api_key.id,
+                    }
                     break
             else:
                 from jose import JWTError, jwt
+
                 from config import settings
-                payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+                payload = jwt.decode(
+                    token, settings.jwt_secret, algorithms=[settings.jwt_algorithm]
+                )
                 jti = payload.get("jti", "")
                 if jti:
                     try:
@@ -76,7 +86,12 @@ class AuthMiddleware(BaseHTTPMiddleware):
                             return await call_next(request)
                     except Exception:
                         pass
-                request.state.current_user = {"id": payload["sub"], "name": payload.get("name", ""), "type": payload.get("type", "human"), "is_admin": payload.get("is_admin", False)}
+                request.state.current_user = {
+                    "id": payload["sub"],
+                    "name": payload.get("name", ""),
+                    "type": payload.get("type", "human"),
+                    "is_admin": payload.get("is_admin", False),
+                }
         except (AuthError, JWTError):
             request.state.current_user = None
 
@@ -97,7 +112,9 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
             return redis
         except Exception as e:
             self._redis_available = False
-            logging.getLogger("kite").warning("Redis unavailable, falling back to in-memory idempotency cache: %s", e)
+            logging.getLogger("kite").warning(
+                "Redis unavailable, falling back to in-memory idempotency cache: %s", e
+            )
             return None
 
     async def dispatch(self, request, call_next):
@@ -117,6 +134,7 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                 return JSONResponse(content=_json.loads(cached))
         else:
             import json as _json
+
             from config import settings
             now = datetime.now(timezone.utc)
             entry = self._memory_cache.get(idempotency_key)
@@ -138,10 +156,18 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
             body_json = _json.loads(body_str)
 
             if redis is not None:
-                await redis.setex(f"idempotency:{idempotency_key}", settings.idempotency_key_ttl_days * 86400, body_str)
+                await redis.setex(
+                    f"idempotency:{idempotency_key}",
+                    settings.idempotency_key_ttl_days * 86400,
+                    body_str,
+                )
             else:
                 self._memory_cache[idempotency_key] = (datetime.now(timezone.utc), body_json)
 
-            return JSONResponse(content=body_json, status_code=response.status_code, headers=dict(response.headers))
+            return JSONResponse(
+                content=body_json,
+                status_code=response.status_code,
+                headers=dict(response.headers),
+            )
 
         return response

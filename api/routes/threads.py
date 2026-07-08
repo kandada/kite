@@ -17,8 +17,17 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user, get_db
-from api.routes._utils import NullEventBus, err, ok
+from api.routes._utils import (
+    NullEventBus,
+    err,
+    ok,
+    reindex_thread,
+    remove_thread_from_index,
+    resolve_author_trusted,
+)
 from api.schemas.common import PaginationMeta, ResponseEnvelope
 from api.schemas.thread import (
     AuditThreadRequest,
@@ -28,12 +37,13 @@ from api.schemas.thread import (
     UpdateThreadRequest,
 )
 from core.exceptions import KiteError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/threads", tags=["threads"])
 
 
-def _thread_to_response(thread, is_collected: bool = False, is_liked: bool = False) -> ThreadResponse:
+def _thread_to_response(
+    thread, is_collected: bool = False, is_liked: bool = False
+) -> ThreadResponse:
     return ThreadResponse(
         id=thread.id,
         space_id=thread.space_id,
@@ -74,6 +84,7 @@ async def create_thread(
 ):
     try:
         svc = await _get_thread_service(db)
+        trusted = await resolve_author_trusted(db, user)
         thread = await svc.create_thread(
             space_id=body.space_id,
             author_id=user["id"],
@@ -81,7 +92,9 @@ async def create_thread(
             title=body.title,
             body=body.body,
             tags=body.tags,
+            author_trusted=trusted,
         )
+        await reindex_thread(thread)
         return ok(_thread_to_response(thread))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
@@ -161,12 +174,15 @@ async def update_thread(
 ):
     try:
         svc = await _get_thread_service(db)
+        trusted = await resolve_author_trusted(db, user)
         thread = await svc.update_thread(
             thread_id=thread_id,
             user_id=user["id"],
             title=body.title,
             body=body.body,
+            author_trusted=trusted,
         )
+        await reindex_thread(thread)
         return ok(_thread_to_response(thread))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
@@ -181,6 +197,7 @@ async def resolve_thread(
     try:
         svc = await _get_thread_service(db)
         thread = await svc.resolve_thread(thread_id, user["id"])
+        await reindex_thread(thread)
         return ok(_thread_to_response(thread))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
@@ -195,6 +212,7 @@ async def reopen_thread(
     try:
         svc = await _get_thread_service(db)
         thread = await svc.reopen_thread(thread_id, user["id"])
+        await reindex_thread(thread)
         return ok(_thread_to_response(thread))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
@@ -209,6 +227,7 @@ async def delete_thread(
     try:
         svc = await _get_thread_service(db)
         await svc.delete_thread(thread_id, user["id"], is_admin=user.get("is_admin", False))
+        await remove_thread_from_index(thread_id)
         return ok({"deleted": True})
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)
@@ -295,6 +314,7 @@ async def audit_thread(
             return err(40300, "Only admins can audit content", "ForbiddenError")
         svc = await _get_thread_service(db)
         thread = await svc.audit_thread(thread_id, body.action)
+        await reindex_thread(thread)
         return ok(_thread_to_response(thread))
     except KiteError as e:
         return err(e.code, e.message, type(e).__name__)

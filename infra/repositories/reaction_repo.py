@@ -18,10 +18,11 @@ from __future__ import annotations
 
 from typing import Optional
 
-from core.domain.reaction import Reaction, ReactionType
-from core.ports.repositories import ReactionRepository as ReactionRepositoryPort
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from core.domain.reaction import Reaction, ReactionType
+from core.ports.repositories import ReactionRepository as ReactionRepositoryPort
 
 from ..db.models import ReactionORM
 from ..id_generator import id_generator

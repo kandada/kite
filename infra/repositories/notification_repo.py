@@ -18,12 +18,13 @@ from __future__ import annotations
 
 from typing import Optional
 
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from core.domain.notification import EventType, Notification
 from core.ports.repositories import (
     NotificationRepository as NotificationRepositoryPort,
 )
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db.models import NotificationORM
 from ..id_generator import id_generator
